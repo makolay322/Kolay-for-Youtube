@@ -55,7 +55,7 @@ The store versions update themselves. To install a specific version by hand, dow
 | Hiding details | Watched-percentage range, upcoming premieres, members-only, duration filter, keyword and channel blocklist (regex supported), extra shelf titles, dim instead of hide, excluded pages. |
 | Repeat hider | Pages it applies to, visibility threshold, retention, statistics and reset. |
 | Playlist cleaner | On a playlist page, click the toolbar icon and press "Clear list". Delays, limit and confirmation are configurable. |
-| Player | Default or remembered volume, captions, no autoplay, pause when the tab is hidden, pause other tabs, theater mode, expanded description. |
+| Player | Default or remembered volume, captions, preferred audio language (picks YouTube’s dubbed / extra audio track in your language when there is one), no autoplay, pause when the tab is hidden, pause other tabs, theater mode, expanded description. |
 | Page layout | Hide comments, recommendations, live chat, end cards, watermark, shelves, info panels and ambient mode. Set videos per row and the progress bar color. |
 | Volume keys | Volume up and down. |
 | Gemini diagnostics | Last problem, recent summaries with "Retry", and a copy-diagnostics button for bug reports. |

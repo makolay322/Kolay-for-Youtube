@@ -19,6 +19,8 @@ jobs:
           node-version: 22
       - name: Check translations
         run: node tools/check-i18n.js
+      - name: Unit test (audio language)
+        run: node tools/test-dub.js
       - name: Build store packages
         run: python3 tools/build.py --unpacked
       - name: Lint Firefox package (web-ext)

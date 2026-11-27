@@ -53,6 +53,7 @@
         "content/repeat.js",
         "content/playlist.js",
         "content/enhancer.js",
+        "content/dub.js",
         "content/summarize.js"
       ],
       "css": [

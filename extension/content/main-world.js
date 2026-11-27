@@ -7,6 +7,45 @@
   const PREMIUM = /premium|enhanced|yüksek bit|high bitrate|bitrate/i;
   const player = () => document.getElementById('movie_player');
 
+  // --- Audio tracks (multi-language / dubbed audio) ---
+  // The player's track objects are minified, so their id ("de-DE.3", "en.4") is found among their own
+  // string fields, helped by the audioTrack list in the player response. Unknown shape -> no tracks.
+  const TRACK_ID = /^[a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*\.\d+$/;
+  function knownTracks(p) {
+    const map = new Map();
+    try {
+      const pr = p.getPlayerResponse && p.getPlayerResponse();
+      const fmts = (pr && pr.streamingData && pr.streamingData.adaptiveFormats) || [];
+      for (const f of fmts) {
+        const a = f && f.audioTrack;
+        if (a && typeof a.id === 'string' && !map.has(a.id)) map.set(a.id, { id: a.id, name: a.displayName || '', isDefault: !!a.audioIsDefault });
+      }
+    } catch (e) { /* no player response */ }
+    return map;
+  }
+  function strings(o, depth, out) {
+    if (!o || typeof o !== 'object') return out;
+    for (const k of Object.keys(o)) {
+      if (out.length > 200) break;
+      let v;
+      try { v = o[k]; } catch (e) { continue; }
+      if (typeof v === 'string') out.push(v);
+      else if (depth > 0 && v && typeof v === 'object' && !Array.isArray(v)) strings(v, depth - 1, out);
+    }
+    return out;
+  }
+  function trackInfo(t, known) {
+    if (!t || typeof t !== 'object') return null;
+    let li = null;
+    try { if (typeof t.getLanguageInfo === 'function') li = t.getLanguageInfo(); } catch (e) { /* ignore */ }
+    const strs = strings(li, 1, []).concat(strings(t, 2, []));
+    let id = strs.find((x) => known.has(x)) || strs.find((x) => TRACK_ID.test(x));
+    if (!id) for (const k of known.values()) if (k.name && strs.includes(k.name)) { id = k.id; break; }
+    if (!id) return null;
+    const k = known.get(id) || {};
+    return { id, lang: id.split('.')[0], name: k.name || '', isDefault: !!(k.isDefault || (li && li.isDefault === true)) };
+  }
+
   const commands = {
     // q: requested quality, premium: pick the high-bitrate version if one exists at the same resolution
     setQuality(p, q, premium) {
@@ -53,6 +92,24 @@
         captionTracks: (r && r.captionTracks) || [],
         audioTracks: (r && r.audioTracks) || [],
       };
+    },
+    // Audio tracks of the video the player is showing; { wait: true } while it is still another video
+    getAudioTracks(p, vid) {
+      if (typeof p.getAvailableAudioTracks !== 'function') return { tracks: [], total: 0 };
+      const d = (p.getVideoData && p.getVideoData()) || {};
+      if (vid && d.video_id !== vid) return { wait: true };
+      const known = knownTracks(p);
+      const list = p.getAvailableAudioTracks() || [];
+      const cur = trackInfo(p.getAudioTrack && p.getAudioTrack(), known);
+      return { tracks: list.map((t) => trackInfo(t, known)).filter(Boolean), current: cur ? cur.id : null, total: list.length };
+    },
+    setAudioTrack(p, id) {
+      if (typeof p.setAudioTrack !== 'function' || typeof p.getAvailableAudioTracks !== 'function') return false;
+      const known = knownTracks(p);
+      const t = (p.getAvailableAudioTracks() || []).find((x) => { const i = trackInfo(x, known); return i && i.id === id; });
+      if (!t) return false;
+      p.setAudioTrack(t);
+      return true;
     },
     getInfo(p) {
       const d = (p.getVideoData && p.getVideoData()) || {};

@@ -21,6 +21,9 @@
   // UI languages. Option tuples with a third element `0` are shown as-is (not translated).
   const LANGS = [['en', 'English'], ['tr', 'Türkçe'], ['es', 'Español'], ['pt', 'Português'], ['de', 'Deutsch'], ['fr', 'Français'], ['ru', 'Русский'], ['ja', '日本語']];
 
+  // Audio (dubbing) languages: the interface languages plus other common YouTube dubbing languages
+  const DUB_LANGS = LANGS.concat([['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'], ['ko', '한국어'], ['zh', '中文'], ['hi', 'हिन्दी'], ['id', 'Bahasa Indonesia'], ['ar', 'العربية']]);
+
   const QUALITIES = [
     ['auto', 'Let YouTube decide (auto)'], ['highres', 'Highest available'], ['hd2160', '4K (2160p)', 0], ['hd1440', '2K (1440p)', 0],
     ['hd1080', '1080p', 0], ['hd720', '720p', 0], ['large', '480p', 0], ['medium', '360p', 0], ['small', '240p', 0], ['tiny', '144p', 0],
@@ -117,6 +120,7 @@
       rg('e_volume', 'Fixed volume (%)', 50, 0, 100, 1, '', { dep: 'e_volMode=fixed' }),
       sl('e_captions', 'Captions', 'off', [['off', 'Leave to YouTube'], ['on', 'Always on'], ['never', 'Always off']]),
       tx('e_captionLang', 'Caption language code', '', 'Empty = default. E.g. tr, en, de', { dep: 'e_captions=on' }),
+      sl('e_dubLang', 'Preferred audio language (dubbing)', 'off', [['off', 'Off (leave to YouTube)'], ['ui', 'Same as the interface language']].concat(DUB_LANGS.map(([c, n]) => [c, n, 0])), 'If a video has a dubbed or extra audio track in this language, it is selected when the video opens; otherwise the original audio stays. A track you pick yourself is kept for that video. Uses YouTube’s own audio tracks only.', { quick: true }),
       tg('e_noAutonext', 'Turn off autoplay of the next video', false),
       tg('e_noAutoplay', 'Do not autoplay when a video loads (pause)', false, 'Pauses a video opened in a new tab.'),
       tg('e_noAutoplayList', 'Do not apply this rule in playlists', true, '', { dep: 'e_noAutoplay' }),
