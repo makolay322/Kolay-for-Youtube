@@ -98,6 +98,7 @@
       if (typeof p.getAvailableAudioTracks !== 'function') return { tracks: [], total: 0 };
       const d = (p.getVideoData && p.getVideoData()) || {};
       if (vid && d.video_id !== vid) return { wait: true };
+      if (p.classList && p.classList.contains('ad-showing')) return { wait: true }; // tracks are the ad's
       const known = knownTracks(p);
       const list = p.getAvailableAudioTracks() || [];
       const cur = trackInfo(p.getAudioTrack && p.getAudioTrack(), known);
