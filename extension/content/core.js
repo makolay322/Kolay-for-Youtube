@@ -31,6 +31,21 @@
       el.dispatchEvent(new Ctor(type, { bubbles: true, cancelable: true, composed: true, view: window, button: 0 }));
     });
   };
+  // Bridge to the player API in the page world (content/main-world.js). Resolves to null on timeout.
+  let bridgeSeq = 0;
+  const bridgeWaiting = new Map();
+  window.addEventListener('message', (e) => {
+    const m = e.data;
+    if (e.source !== window || !m || m.ytxr !== 1) return;
+    const w = bridgeWaiting.get(m.id);
+    if (w) { bridgeWaiting.delete(m.id); w(m.result); }
+  });
+  YTX.bridge = (cmd, ...args) => new Promise((resolve) => {
+    const id = 'c' + (++bridgeSeq);
+    bridgeWaiting.set(id, resolve);
+    window.postMessage({ ytx: 1, id, cmd, args }, '*');
+    setTimeout(() => { if (bridgeWaiting.delete(id)) resolve(null); }, 1500);
+  });
   // Builds a matcher from the lines of a setting (/regex/i or plain text)
   YTX.matchers = (text) => YTX.lines(text).map((l) => {
     const m = l.match(/^\/(.+)\/([a-z]*)$/);

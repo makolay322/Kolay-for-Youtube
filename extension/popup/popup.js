@@ -21,7 +21,7 @@
 
   const rows = [];
   function update() {
-    rows.forEach(({ item, el }) => el.classList.toggle('disabled', !YTX.depOk(item, s)));
+    rows.forEach(({ item, el }) => YTX.setDisabled(el, !YTX.depOk(item, s)));
     document.body.classList.toggle('off', !s.enabled);
     offNote.hidden = !!s.enabled;
   }

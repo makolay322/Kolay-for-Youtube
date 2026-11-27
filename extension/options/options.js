@@ -124,7 +124,7 @@
   }
 
   function updateDeps() {
-    for (const { item, el } of Object.values(rows)) el.classList.toggle('disabled', !YTX.depOk(item, settings));
+    for (const { item, el } of Object.values(rows)) YTX.setDisabled(el, !YTX.depOk(item, settings));
   }
 
   // Two shortcuts on the same key: mark both
@@ -179,6 +179,8 @@
     YTX.setLang(settings.ui_lang);
     document.title = 'Kolay for YouTube – ' + t('ui.settings', 'Settings');
     YTX.applyStatic();
+    search.setAttribute('aria-label', search.placeholder);
+    langSel.setAttribute('aria-label', tr.label(YTX.ITEMS.ui_lang));
     langSel.value = settings.ui_lang;
     langSel.options[0].textContent = tr.option(YTX.ITEMS.ui_lang, YTX.ITEMS.ui_lang.options[0]);
     build();

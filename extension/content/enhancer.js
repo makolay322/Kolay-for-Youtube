@@ -9,7 +9,8 @@
   let bcast = null;
   const tabId = Math.random().toString(36).slice(2);
   let lastVideoKey = '';
-  let qualityToken = 0;
+  let qualityToken = 0, captionToken = 0;
+  let life = 0; // bumped by stop(): a start() still awaiting storage must not add listeners afterwards
 
   // ---------- Helpers ----------
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -17,23 +18,7 @@
   const video = () => $('#movie_player video.html5-main-video') || $('#movie_player video') || $('video');
   const onWatch = () => location.pathname === '/watch' || location.pathname.startsWith('/shorts');
 
-  // Bridge to the player API in the page world
-  let seq = 0;
-  const waiting = new Map();
-  window.addEventListener('message', (e) => {
-    const m = e.data;
-    if (e.source !== window || !m || m.ytxr !== 1) return;
-    const w = waiting.get(m.id);
-    if (w) { waiting.delete(m.id); w(m.result); }
-  });
-  function bridge(cmd, ...args) {
-    return new Promise((resolve) => {
-      const id = ++seq;
-      waiting.set(id, resolve);
-      window.postMessage({ ytx: 1, id, cmd, args }, '*');
-      setTimeout(() => { if (waiting.delete(id)) resolve(null); }, 1500);
-    });
-  }
+  const bridge = YTX.bridge;
   const saveState = () => { try { chrome.storage.local.set({ [STATE_KEY]: state }); } catch (e) { /* extension was reloaded */ } };
 
   // ---------- Ses ----------
@@ -69,7 +54,7 @@
     else if (s.e_volMode === 'remember' && state.volume != null) setVolume(state.volume);
     applyQuality();
     if (s.e_captions === 'never') bridge('setCaptions', 'never');
-    else if (s.e_captions === 'on') bridge('setCaptions', 'on', s.e_captionLang.trim());
+    else if (s.e_captions === 'on') applyCaptions(s.e_captionLang.trim());
     if (s.e_autoLoop) v.loop = true;
     if (s.e_noAutonext) autoNextOff();
     if (s.e_noAutoplay && !(s.e_noAutoplayList && /[?&]list=/.test(location.search))) {
@@ -79,6 +64,16 @@
     if (s.e_autoTheater) setTheater(true);
     if (s.e_expandDesc) expandDescription();
     if (s.e_focus) { const p = player(); if (p) p.focus({ preventScroll: true }); }
+  }
+
+  // The caption track list fills in shortly after the captions module loads: retry a few times for a language
+  async function applyCaptions(lang) {
+    const token = ++captionToken;
+    for (const wait of [0, 700, 1500, 3000]) {
+      if (wait) await YTX.sleep(wait);
+      if (token !== captionToken || !YTX.isActive('enhancer')) return;
+      if (await bridge('setCaptions', 'on', lang) || !lang) return;
+    }
   }
 
   function autoNextOff() {
@@ -136,7 +131,7 @@
     const s = YTX.s, v = video();
     if (!v || !s.e_pauseHidden) return;
     if (document.hidden) { if (!v.paused) { v.pause(); v.dataset.ytxAutoPaused = '1'; } }
-    else if (s.e_resumeVisible && v.dataset.ytxAutoPaused) { delete v.dataset.ytxAutoPaused; v.play(); }
+    else if (s.e_resumeVisible && v.dataset.ytxAutoPaused) { delete v.dataset.ytxAutoPaused; v.play().catch(() => { /* autoplay blocked */ }); }
   }
   function onBroadcast(e) {
     const v = video();
@@ -149,7 +144,9 @@
   YTX.register({
     id: 'enhancer',
     async start() {
+      const my = ++life;
       const r = await chrome.storage.local.get(STATE_KEY);
+      if (my !== life) return;
       state = Object.assign(state, r[STATE_KEY] || {});
       if (!started) {
         started = true;
@@ -164,7 +161,7 @@
       applyDefaults();
     },
     stop() {
-      qualityToken++;
+      life++; qualityToken++; captionToken++;
       VIDEO_EVENTS.forEach((n) => document.removeEventListener(n, onVideoEvent, true));
       ['pointerdown', 'keydown'].forEach((n) => document.removeEventListener(n, onUserGesture, true));
       window.removeEventListener('keydown', onKey, true);
