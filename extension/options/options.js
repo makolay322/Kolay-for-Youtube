@@ -92,7 +92,7 @@
     YTX.SCHEMA.forEach((sec) => {
       const title = tr.secTitle(sec);
       if (sec.group !== lastGroup) { lastGroup = sec.group; nav.append(h('div', { class: 'nav-group' }, tr.group(sec.group))); }
-      const a = h('a', { href: '#sec_' + sec.id, onclick: (e) => { e.preventDefault(); $('#sec_' + sec.id).scrollIntoView({ behavior: 'smooth' }); } }, title);
+      const a = h('a', { href: '#sec_' + sec.id, onclick: (e) => { e.preventDefault(); $('#sec_' + sec.id).scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth' }); } }, title);
       a.dataset.sec = sec.id;
       nav.append(a);
       const card = h('section', { id: 'sec_' + sec.id, class: sec.group === 'other' ? 'minor' : '' },
@@ -107,7 +107,7 @@
           dsc ? h('div', { class: 'desc' }, dsc) : null,
           item.type === 'shortcut' ? h('div', { class: 'conflict-msg' }) : null);
         const ctl = h('div', { class: 'ctl' }, YTX.control(item, ctx));
-        const row = h('div', { class: 'row' + (wide ? ' wide' : '') }, label, ctl);
+        const row = h('div', { class: 'row' + (wide ? ' wide' : '') + (item.type === 'toggle' ? ' tg' : '') }, label, ctl);
         // Search matches the current language and English
         row.dataset.text = [lab, dsc, title, item.label, item.desc, sec.title].join(' ').toLowerCase();
         if (item.key) rows[item.key] = { item, el: row };
@@ -210,6 +210,11 @@
     await YTX.replaceSettings({});
     settings = await YTX.loadSettings(); applyLang(); toast(t('ui.allReset', 'Settings reset.'));
   });
+
+  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The sticky header wraps to more lines in narrow windows: keep nav and section anchors below it
+  const header = $('header');
+  new ResizeObserver(() => document.documentElement.style.setProperty('--hdr', header.offsetHeight + 'px')).observe(header);
 
   // Highlight the active section in the side menu while scrolling
   const obs = new IntersectionObserver((es) => {
