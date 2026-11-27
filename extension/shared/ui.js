@@ -73,6 +73,7 @@
         const show = () => { const c = ctx.get(item.key); box.textContent = c || YTX.t('ui.off', '(off)'); box.classList.toggle('empty', !c); };
         show();
         box.addEventListener('keydown', (e) => {
+          if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) return; // keep Tab for moving focus (no keyboard trap)
           e.preventDefault();
           if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'Delete') { ctx.set(item.key, ''); show(); return; }
           const c = YTX.comboFromEvent(e);

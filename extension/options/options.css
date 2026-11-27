@@ -12,7 +12,7 @@ h1 { font-size: 17px; margin: 0; margin-right: auto; }
 #search { width: 260px; max-width: 100%; }
 .hdr-actions { display: flex; gap: 8px; }
 .layout { display: flex; gap: 20px; max-width: 1100px; margin: 0 auto; padding: 20px; align-items: flex-start; }
-nav { position: sticky; top: 70px; width: 200px; flex: none; display: flex; flex-direction: column; gap: 2px; }
+nav { position: sticky; top: calc(var(--hdr, 60px) + 20px); width: 200px; flex: none; display: flex; flex-direction: column; gap: 2px; }
 nav .nav-group { margin: 10px 10px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 nav .nav-group:first-child { margin-top: 0; }
 section.minor { background: transparent; }
@@ -20,13 +20,14 @@ nav a { padding: 7px 10px; border-radius: 8px; color: var(--fg); text-decoration
 nav a:hover { background: var(--line); }
 nav a.active { background: var(--accent); color: var(--accent-fg); }
 main { flex: 1; min-width: 0; }
-section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px 18px 10px; margin-bottom: 16px; scroll-margin-top: 70px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px 18px 10px; margin-bottom: 16px; scroll-margin-top: calc(var(--hdr, 60px) + 12px); }
 section > .sec-head { display: flex; align-items: baseline; gap: 10px; padding-top: 12px; }
 section h2 { margin: 0; font-size: 16px; }
 section .sec-desc { color: var(--muted); margin: 2px 0 6px; }
 .sec-reset { margin-left: auto; font-size: 12px; }
 .row { display: grid; grid-template-columns: 1fr minmax(160px, 280px); gap: 6px 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .row.wide { grid-template-columns: 1fr; }
+.row.tg { grid-template-columns: 1fr auto; } /* a switch needs no wide column: the label keeps the space */
 .row.disabled { opacity: .45; pointer-events: none; }
 .row.hidden { display: none; }
 .label { font-weight: 600; }
@@ -62,7 +63,10 @@ button.danger { color: var(--accent); }
   .layout { flex-direction: column; padding: 12px; }
   nav { position: static; width: 100%; flex-direction: row; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
   nav .nav-group { display: none; }
-  header { padding: 10px 12px; }
+  header { padding: 10px 12px; position: static; } /* a 3–4 line sticky header would eat the screen */
+  section { scroll-margin-top: 8px; }
+  #search { width: 100%; }
+  .search-wrap { flex: 1 1 200px; }
   .hdr-actions { flex-wrap: wrap; }
   .hdr-actions button { white-space: nowrap; }
   .row { grid-template-columns: 1fr; }
