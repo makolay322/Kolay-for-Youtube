@@ -89,6 +89,14 @@
     }
   }
 
+  // Rows whose dependency is not met: dimmed and out of the tab order / accessibility tree
+  function setDisabled(el, off) {
+    el.classList.toggle('disabled', off);
+    el.inert = off;
+    if (off) el.setAttribute('aria-disabled', 'true'); else el.removeAttribute('aria-disabled');
+  }
+
   YTX.h = h;
+  YTX.setDisabled = setDisabled;
   YTX.control = control;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

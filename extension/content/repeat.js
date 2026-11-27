@@ -9,7 +9,7 @@
   const sessionSeen = new Set();
   let counts = {};          // { id: { c, t } }
   const pending = new Map(); // id -> delta to add (0 = only refresh the last-seen time)
-  let saveTimer = null, io = null, loaded = false;
+  let saveTimer = null, io = null, loaded = false, life = 0;
 
   const INNER_TILE_SELECTOR = [
     'ytd-compact-video-renderer', 'yt-lockup-view-model', 'ytd-video-renderer', 'ytd-grid-video-renderer',
@@ -131,8 +131,10 @@
   YTX.register({
     id: 'repeat',
     async start() {
+      const my = ++life;
       makeObserver();
       const r = await chrome.storage.local.get(STORE);
+      if (my !== life) return; // stopped while loading
       counts = r[STORE] || {};
       loaded = true;
       YTX.onMutate(scan); YTX.onNav(onNav);
@@ -141,6 +143,7 @@
       scan();
     },
     stop() {
+      life++;
       loaded = false;
       YTX.offMutate(scan); YTX.offNav(onNav);
       window.removeEventListener('pagehide', onPageHide);
