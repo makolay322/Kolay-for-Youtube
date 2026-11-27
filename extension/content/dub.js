@@ -60,6 +60,8 @@
       if (r2 && r2.current && r2.current !== pick) await YTX.bridge('setAudioTrack', pick);
       return;
     }
+    // Tracks never became readable (e.g. a long ad): let the next loadedmetadata of this video try again
+    if (my === token && doneFor === vid) doneFor = '';
   }
 
   function onMeta(e) {

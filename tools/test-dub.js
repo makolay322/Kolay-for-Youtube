@@ -127,6 +127,18 @@ async function test(name, fn) { await fn(); n++; console.log('ok', name); }
   playerEl = makePlayer('FFF', ['en.4', 'de.3'], 'en.4', { revertOnce: true, gesture: true }); nav('FFF'); await settle();
   await test('flow: user acted after the switch -> not forced back', () => { assert.strictEqual(playerEl.currentId(), 'en.4'); assert.deepStrictEqual(playerEl.calls, ['de.3']); });
 
+  // A pre-roll ad is playing: the player already reports the new video id but only the ad's single track
+  playerEl = makePlayer('GGG', ['en.4', 'de.3'], 'en.4');
+  const realTracks = playerEl.getAvailableAudioTracks;
+  let adOn = true;
+  playerEl.classList = { contains: (c) => adOn && c === 'ad-showing' };
+  playerEl.getAvailableAudioTracks = () => (adOn ? [{ q: 1 }] : realTracks());
+  nav('GGG'); await settle();
+  adOn = false;
+  const mainVideo = Object.assign(new win.HTMLVideoElement(), { classList: { contains: (c) => c === 'html5-main-video' } });
+  (docListeners.loadedmetadata || []).forEach((fn) => fn({ target: mainVideo })); await settle();
+  await test('flow: long pre-roll ad -> dub applied once the video itself loads', () => assert.strictEqual(playerEl.currentId(), 'de.3'));
+
   mod.stop();
   playerEl = makePlayer('DDD', ['en.4', 'de.3'], 'en.4'); nav('DDD'); await settle();
   await test('flow: stopped module does nothing', () => assert.deepStrictEqual(playerEl.calls, []));
