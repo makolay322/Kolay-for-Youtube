@@ -22,21 +22,21 @@
     'ytd-thumbnail-overlay-time-status-renderer', 'yt-thumbnail-badge-view-model', '.badge-shape-wiz__text',
     '.yt-badge-shape__text', 'ytd-badge-supported-renderer',
   ].join(',');
-  const LIVE_TEXT = /^\s*(live|canl[ıiI]|live now|şimdi canlı|jetzt live|en direct)\s*$/i;
+  const LIVE_TEXT = /^\s*(live|canl[ıiI]|live now|şimdi canlı|jetzt live|en direct|en directo|en vivo|ao vivo|в эфире|прямой эфир|ライブ|ライブ配信中)\s*$/i;
   // "1.2K watching" in the meta line is shown only for live streams
-  const WATCHING_TEXT = /\b(watching|izliyor|zuschauer|spectateurs|espectadores|osservatori|oglądających)\b|izleyen/i;
-  const UPCOMING_TEXT = /^\s*(upcoming|premieres?|yaklaşan|prömiyer|planlandı)/i;
-  const MEMBERS_TEXT = /members only|üyelere özel|nur für mitglieder/i;
+  const WATCHING_TEXT = /\b(watching|izliyor|zuschauer|spectateurs|espectadores|usuarios|assistindo|osservatori|oglądających)\b|izleyen|зрител(ь|я|ей)|смотрят|視聴中/i;
+  const UPCOMING_TEXT = /^\s*(upcoming|premieres?|yaklaşan|prömiyer|planlandı|próximamente|se estrena|estreno|em breve|estreia|скоро|премьера|近日公開|プレミア公開)/i;
+  const MEMBERS_TEXT = /members only|üyelere özel|nur für mitglieder|solo para miembros|(apenas|somente) para membros|только для спонсоров|メンバー限定/i;
   const TIME_TEXT = /^\s*(\d+:)?\d{1,2}:\d{2}\s*$/;
-  const MIX_TITLE = /^\s*(your mix|mix\b|karışım)/i;
+  const MIX_TITLE = /^\s*(your mix|mix\b|karışım|tu mix|seu mix|микс|ミックス)/i;
   const SHELF_SELECTOR = 'ytd-rich-section-renderer, ytd-shelf-renderer, ytd-horizontal-card-list-renderer, ytd-rich-shelf-renderer';
-  const SHELF_TITLE = /yeni konular|konuları keşfedin|konu keşfet|explore (new )?topics|discover (new )?topics|neue themen|nouveaux sujets|nuevos temas/i;
-  const COURSE_PODCAST_SHELF = /podcast|kurs|course/i;
-  const COURSE_PODCAST_BADGE = /(^|[\s·•|])(course|courses|kurs|kurslar|podcast|podcasts|podcastler)(?=$|[\s·•|])/i;
-  const SURVEY_TEXT = /bu video hoşunuza gitti mi|videoyu beğendiniz mi|did you like this video|are you enjoying this video|how do you like this video/i;
+  const SHELF_TITLE = /yeni konular|konuları keşfedin|konu keşfet|explore (new )?topics|discover (new )?topics|neue themen|nouveaux sujets|nuevos temas|novos (temas|tópicos)|новые темы|新しいトピック/i;
+  const COURSE_PODCAST_SHELF = /podcast|kurs|course|curso|курс|подкаст|コース|ポッドキャスト/i;
+  const COURSE_PODCAST_BADGE = /(^|[\s·•|])(course|courses|kurs|kurslar|curso|cursos|podcast|podcasts|podcastler|курс|курсы|подкаст|подкасты|コース|ポッドキャスト)(?=$|[\s·•|])/i;
+  const SURVEY_TEXT = /bu video hoşunuza gitti mi|videoyu beğendiniz mi|did you like this video|are you enjoying this video|how do you like this video|te gusta este v[ií]deo|gostando deste v[ií]deo|нравится это видео|この動画はいかが/i;
   const SURVEY_SELECTOR = 'ytd-inline-survey-renderer, ytd-rich-section-renderer, ytd-item-section-renderer';
   const META_SELECTOR = '#metadata-line, #byline-container, yt-content-metadata-view-model, [class*="content-metadata"], [class*="metadata-view-model"]';
-  const STREAM_ENDED = /streamed|übertragen|diffusé|canl[ıi] yay[ıi]nland[ıi]|yay[ıi]nland[ıi]/i;
+  const STREAM_ENDED = /streamed|übertragen|diffusé|canl[ıi] yay[ıi]nland[ıi]|yay[ıi]nland[ıi]|transmitido|трансляция (закончилась|состоялась)|配信済み/i;
 
   function findTiles() {
     const tiles = new Set();
