@@ -32,6 +32,7 @@
     inputArea: 'input-area-v2, .input-area-container, [class*="input-area"], rich-textarea',
     preview: 'uploader-file-preview, [data-test-id="file-preview"]',
     dialog: 'upload-image-disclaimer-dialog, mat-dialog-container',
+    fileDialog: 'upload-image-disclaimer-dialog',   // the file-permission dialog; any other dialog (sign-in, cookies) gets a neutral note
     fileInput: 'input[type="file"]',
   };
 
@@ -40,42 +41,50 @@
       manual: 'Could not fill the chat box. Copy the prompt and paste it.',
       noAttach: 'The transcript could not be attached.', partial: 'The transcript is long, so only the first {n}% was typed in. Copy the full transcript if you need it. Not sent automatically.',
       dialog: 'Gemini is asking for permission to use files. Accept it and the transcript will be attached.',
-      noSend: 'The prompt is typed in, but the send button was not found. Press send yourself.' },
+      noSend: 'The prompt is typed in, but the send button was not found. Press send yourself.',
+      other: 'Gemini is showing a dialog (sign-in, cookies or similar). Deal with it and the transcript will be attached, or copy the prompt instead.', stuck: 'The YouTube tab did not send the transcript. Go back to YouTube and try again.' },
     tr: { busy: 'Kolay: transkript alınıyor…', copy: 'İstemi kopyala', copyTr: 'Transkripti kopyala', copied: 'Kopyalandı. Sohbet kutusuna yapıştır.', close: 'Kapat',
       manual: 'Sohbet kutusu doldurulamadı. İstemi kopyalayıp yapıştır.',
       noAttach: 'Transkript eklenemedi.', partial: 'Transkript uzun olduğu için yalnızca ilk %{n} kadarı yazıldı. Tamamı gerekirse transkripti kopyala. Otomatik gönderilmedi.',
       dialog: 'Gemini dosya kullanma izni istiyor. Kabul edersen transkript eklenecek.',
-      noSend: 'İstem yazıldı ama gönder düğmesi bulunamadı. Gönder tuşuna kendin bas.' },
+      noSend: 'İstem yazıldı ama gönder düğmesi bulunamadı. Gönder tuşuna kendin bas.',
+      other: 'Gemini bir pencere gösteriyor (giriş, çerezler vb.). Onu hallettiğinde transkript eklenecek; istersen istemi kopyala.', stuck: 'YouTube sekmesi transkripti göndermedi. YouTube\'a dönüp tekrar dene.' },
     de: { busy: 'Kolay: Transkript wird geladen…', copy: 'Prompt kopieren', copyTr: 'Transkript kopieren', copied: 'Kopiert. Im Chatfeld einfügen.', close: 'Schließen',
       manual: 'Das Chatfeld konnte nicht gefüllt werden. Prompt kopieren und einfügen.',
       noAttach: 'Das Transkript konnte nicht angehängt werden.', partial: 'Das Transkript ist lang, daher wurden nur die ersten {n} % eingefügt. Kopiere bei Bedarf das ganze Transkript. Nicht automatisch gesendet.',
       dialog: 'Gemini bittet um Erlaubnis, Dateien zu verwenden. Nimm sie an, dann wird das Transkript angehängt.',
-      noSend: 'Der Prompt ist eingetragen, aber der Senden-Button wurde nicht gefunden. Sende ihn selbst ab.' },
+      noSend: 'Der Prompt ist eingetragen, aber der Senden-Button wurde nicht gefunden. Sende ihn selbst ab.',
+      other: 'Gemini zeigt einen Dialog (Anmeldung, Cookies o. Ä.). Erledige ihn, dann wird das Transkript angehängt, oder kopiere stattdessen den Prompt.', stuck: 'Der YouTube-Tab hat das Transkript nicht gesendet. Geh zurück zu YouTube und versuche es erneut.' },
     es: { busy: 'Kolay: obteniendo la transcripción…', copy: 'Copiar prompt', copyTr: 'Copiar transcripción', copied: 'Copiado. Pégalo en el chat.', close: 'Cerrar',
       manual: 'No se pudo rellenar el chat. Copia el prompt y pégalo.',
       noAttach: 'No se pudo adjuntar la transcripción.', partial: 'La transcripción es larga, así que solo se escribió el primer {n} %. Copia la transcripción completa si la necesitas. No se envió automáticamente.',
       dialog: 'Gemini pide permiso para usar archivos. Acéptalo y se adjuntará la transcripción.',
-      noSend: 'El prompt está escrito, pero no se encontró el botón de enviar. Envíalo tú.' },
+      noSend: 'El prompt está escrito, pero no se encontró el botón de enviar. Envíalo tú.',
+      other: 'Gemini muestra un diálogo (inicio de sesión, cookies o similar). Resuélvelo y se adjuntará la transcripción, o copia el prompt.', stuck: 'La pestaña de YouTube no envió la transcripción. Vuelve a YouTube e inténtalo de nuevo.' },
     pt: { busy: 'Kolay: obtendo a transcrição…', copy: 'Copiar prompt', copyTr: 'Copiar transcrição', copied: 'Copiado. Cole no chat.', close: 'Fechar',
       manual: 'Não foi possível preencher o chat. Copie o prompt e cole.',
       noAttach: 'Não foi possível anexar a transcrição.', partial: 'A transcrição é longa, então só os primeiros {n}% foram digitados. Copie a transcrição completa se precisar. Não foi enviado automaticamente.',
       dialog: 'O Gemini está pedindo permissão para usar arquivos. Aceite e a transcrição será anexada.',
-      noSend: 'O prompt foi digitado, mas o botão de enviar não foi encontrado. Envie você mesmo.' },
+      noSend: 'O prompt foi digitado, mas o botão de enviar não foi encontrado. Envie você mesmo.',
+      other: 'O Gemini está mostrando uma caixa de diálogo (login, cookies ou similar). Resolva-a e a transcrição será anexada, ou copie o prompt.', stuck: 'A aba do YouTube não enviou a transcrição. Volte ao YouTube e tente de novo.' },
     fr: { busy: 'Kolay : récupération de la transcription…', copy: 'Copier le prompt', copyTr: 'Copier la transcription', copied: 'Copié. Collez-le dans le chat.', close: 'Fermer',
       manual: 'Impossible de remplir le chat. Copiez le prompt et collez-le.',
       noAttach: "La transcription n'a pas pu être jointe.", partial: 'La transcription est longue : seuls les {n} % premiers ont été saisis. Copiez la transcription complète si besoin. Non envoyé automatiquement.',
       dialog: "Gemini demande l'autorisation d'utiliser des fichiers. Acceptez et la transcription sera jointe.",
-      noSend: "Le prompt est saisi, mais le bouton d'envoi est introuvable. Envoyez-le vous-même." },
+      noSend: "Le prompt est saisi, mais le bouton d'envoi est introuvable. Envoyez-le vous-même.",
+      other: 'Gemini affiche une boîte de dialogue (connexion, cookies ou autre). Traitez-la et la transcription sera jointe, ou copiez le prompt.', stuck: "L'onglet YouTube n'a pas envoyé la transcription. Revenez sur YouTube et réessayez." },
     ru: { busy: 'Kolay: получение транскрипта…', copy: 'Скопировать запрос', copyTr: 'Скопировать транскрипт', copied: 'Скопировано. Вставьте в чат.', close: 'Закрыть',
       manual: 'Не удалось заполнить чат. Скопируйте запрос и вставьте.',
       noAttach: 'Не удалось прикрепить транскрипт.', partial: 'Транскрипт длинный, поэтому введены только первые {n}%. При необходимости скопируйте весь транскрипт. Автоматически не отправлено.',
       dialog: 'Gemini просит разрешение на использование файлов. Примите его, и транскрипт будет прикреплён.',
-      noSend: 'Запрос введён, но кнопка отправки не найдена. Отправьте сами.' },
+      noSend: 'Запрос введён, но кнопка отправки не найдена. Отправьте сами.',
+      other: 'Gemini показывает окно (вход, файлы cookie и т. п.). Закройте или примите его, и транскрипт будет прикреплён, либо скопируйте запрос.', stuck: 'Вкладка YouTube не передала транскрипт. Вернитесь на YouTube и попробуйте снова.' },
     ja: { busy: 'Kolay: 文字起こしを取得中…', copy: 'プロンプトをコピー', copyTr: '文字起こしをコピー', copied: 'コピーしました。チャット欄に貼り付けてください。', close: '閉じる',
       manual: 'チャット欄に入力できませんでした。コピーして貼り付けてください。',
       noAttach: '文字起こしを添付できませんでした。', partial: '文字起こしが長いため、最初の {n}% のみ入力しました。全文が必要ならコピーしてください。自動送信はしていません。',
       dialog: 'Gemini がファイル利用の許可を求めています。承認すると文字起こしが添付されます。',
-      noSend: 'プロンプトは入力しましたが、送信ボタンが見つかりません。手動で送信してください。' },
+      noSend: 'プロンプトは入力しましたが、送信ボタンが見つかりません。手動で送信してください。',
+      other: 'Gemini にダイアログ（ログイン、Cookie など）が表示されています。対応すると文字起こしが添付されます。プロンプトをコピーすることもできます。', stuck: 'YouTube タブから文字起こしが届きませんでした。YouTube に戻って再試行してください。' },
   };
   let S = STR.en;
   const fmt = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
@@ -204,12 +213,13 @@
     return !!(await waitFor(() => previews() > before, 6000));
   }
   // 1) synthetic paste  2) if Gemini shows its file-permission dialog, wait for the user, then paste again  3) the hidden file input
-  async function attachFile(el, name, text) {
+  async function attachFile(el, name, text, copyActions) {
     const before = previews();
     const file = new File([text], name, { type: 'text/plain' });
     if (await pasteFile(el, file, before)) return true;
-    if (first([SELECTORS.dialog])) {
-      banner(S.dialog);
+    const dlg = first([SELECTORS.dialog]);
+    if (dlg) {
+      banner(first([SELECTORS.fileDialog]) ? S.dialog : S.other, copyActions);
       await waitFor(() => !first([SELECTORS.dialog]), 120000);
       if (await waitFor(() => previews() > before, 4000)) return true;
       if (await pasteFile(el, file, before)) return true;
@@ -233,7 +243,7 @@
     let text = p.prompt, degraded = false, note = '';
     if (p.transcript) {
       let ok = false;
-      try { ok = await attachFile(el, p.fileName || 'transcript.txt', p.transcript); } catch (e) { console.warn('[YTX][gemini] attach', e); }
+      try { ok = await attachFile(el, p.fileName || 'transcript.txt', p.transcript, copyActions); } catch (e) { console.warn('[YTX][gemini] attach', e); }
       health.attach = ok;
       if (ok) await sleep(1200);
       else {
@@ -269,10 +279,14 @@
     saveHealth();
   }
 
+  // If the YouTube tab never finishes (closed, or the page was left), say so instead of "fetching…" forever
+  const STUCK_MS = 90 * 1000;
+  let stuckTimer = null;
   function handle(p, key) {
     if (!p || handled || !p.ts || Date.now() - p.ts > FRESH_MS) return;
     S = STR[p.lang] || STR.en;
-    if (p.state === 'loading') banner(S.busy);
+    clearTimeout(stuckTimer);
+    if (p.state === 'loading') { banner(S.busy); stuckTimer = setTimeout(() => { if (!handled) { fail('youtube_stuck'); banner(S.stuck, []); } }, STUCK_MS); }
     else if (p.state === 'error') { banner(p.message || S.manual, []); try { chrome.storage.local.remove(key); } catch (e) { /* ignore */ } }
     else if (p.state === 'ready' && p.prompt) deliver(p, key);
   }
