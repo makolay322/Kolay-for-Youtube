@@ -89,7 +89,7 @@ win.YTX = {
 const src = fs.readFileSync(path.join(EXT, 'content/summarize.js'), 'utf8');
 require(path.join(EXT, 'content/summarize.js'));
 const H = YTX.__test;
-H.T.req = 60; H.T.total = 400; H.T.dom = 20; H.T.gesture = 30;
+H.T.req = 60; H.T.total = 400; H.T.dom = 20; H.T.gesture = 30; H.T.dbl = 50;
 
 let passed = 0;
 const tests = [];
@@ -176,11 +176,20 @@ test('whole fetch over the time limit -> translated timeout message with a retry
   assert.strictEqual(store.ytxGeminiLast.code, 'timeout');
   YTX.s.ui_lang = 'en';
 });
+test('double click (second click right away) does not cancel the fetch', async () => {
+  answers.android = { status: 'OK', tracks: [track('en', 'u')] }; timed.u = XML(['one']); delayMs = 40;
+  const p = H.run('AAAAAAAAAAA', { id: 'AAAAAAAAAAA', title: 't' }, null, 'copy');
+  await new Promise((r) => setTimeout(r, 10));
+  await H.run('AAAAAAAAAAA', { id: 'AAAAAAAAAAA', title: 't' }, null, 'copy');
+  await p;
+  assert.strictEqual(toastText(), 'Prompt and transcript copied.');
+  assert.strictEqual(store.ytxGeminiHistory[0].state, 'ok');
+});
 test('second click while busy cancels; no failure is recorded', async () => {
   answers = { android: 'hang', ios: 'hang', tv: 'hang' };
   H.T.req = 5000; H.T.total = 5000;
   const p = H.run('AAAAAAAAAAA', { id: 'AAAAAAAAAAA', title: 't' }, null, 'copy');
-  await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 80));
   await H.run('AAAAAAAAAAA', { id: 'AAAAAAAAAAA', title: 't' }, null, 'copy');
   await p;
   H.T.req = 60; H.T.total = 400;
