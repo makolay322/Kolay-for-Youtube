@@ -37,8 +37,9 @@
     if (!s.sp_osd) return;
     if (!osdEl) {
       osdEl = document.createElement('div');
-      osdEl.setAttribute('style', 'position:fixed;z-index:2147483647;pointer-events:none;background:rgba(0,0,0,.75);color:#fff;' +
-        'padding:6px 12px;border-radius:8px;font:600 16px/1.2 system-ui,sans-serif;transition:opacity .15s;opacity:0');
+      osdEl.setAttribute('aria-hidden', 'true');
+      osdEl.setAttribute('style', 'position:fixed;z-index:2147483647;pointer-events:none;background:rgba(34,29,25,.88);color:#f3ede7;' +
+        'padding:8px 12px;border-radius:10px;font:600 16px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;transition:opacity 180ms cubic-bezier(.23,1,.32,1);opacity:0');
     }
     const host = document.fullscreenElement || document.body;
     if (osdEl.parentElement !== host) host.appendChild(osdEl);

@@ -20,13 +20,17 @@
     const id = 'f_' + item.key;
     switch (item.type) {
       case 'toggle': {
-        const i = h('input', { type: 'checkbox', id });
-        i.checked = !!v;
-        i.addEventListener('change', () => ctx.set(item.key, i.checked));
-        return h('label', { class: 'sw' }, i, h('i'));
+        // ui-kit switch: a real <button role="switch"> (the row label points at it with for=)
+        const b = h('button', { type: 'button', class: 'ui-switch', role: 'switch', id, 'aria-checked': v ? 'true' : 'false' });
+        b.addEventListener('click', () => {
+          const on = b.getAttribute('aria-checked') !== 'true';
+          b.setAttribute('aria-checked', String(on));
+          ctx.set(item.key, on);
+        });
+        return b;
       }
       case 'number': {
-        const i = h('input', { type: 'number', min: item.min, max: item.max, step: item.step, id });
+        const i = h('input', { type: 'number', class: 'ui-input', min: item.min, max: item.max, step: item.step, id });
         i.value = v;
         i.addEventListener('change', () => {
           let n = parseFloat(i.value);
@@ -37,38 +41,38 @@
         return i;
       }
       case 'range': {
-        const out = h('span', { class: 'rv' }, String(v));
+        const out = h('span', { class: 'rv ui-num' }, String(v));
         const i = h('input', { type: 'range', min: item.min, max: item.max, step: item.step, id });
         i.value = v;
         i.addEventListener('input', () => { out.textContent = i.value; ctx.set(item.key, parseFloat(i.value)); });
         return [i, out];
       }
       case 'select': {
-        const s = h('select', { id }, item.options.map((o) => h('option', { value: o[0] }, YTX.tr.option(item, o))));
+        const s = h('select', { id, class: 'ui-input ui-select' }, item.options.map((o) => h('option', { value: o[0] }, YTX.tr.option(item, o))));
         s.value = v;
         s.addEventListener('change', () => ctx.set(item.key, s.value));
         return s;
       }
       case 'text': {
-        const i = h('input', { type: 'text', id, spellcheck: 'false' });
+        const i = h('input', { type: 'text', class: 'ui-input', id, spellcheck: 'false' });
         i.value = v;
         i.addEventListener('input', () => ctx.set(item.key, i.value));
         return i;
       }
       case 'textarea': {
-        const t = h('textarea', { id, spellcheck: 'false', rows: 4 });
+        const t = h('textarea', { id, class: 'ui-input ui-textarea', spellcheck: 'false', rows: 4 });
         t.value = v;
         t.addEventListener('input', () => ctx.set(item.key, t.value));
         return t;
       }
       case 'color': {
-        const i = h('input', { type: 'color', id });
+        const i = h('input', { type: 'color', class: 'ui-color', id });
         i.value = v;
         i.addEventListener('input', () => ctx.set(item.key, i.value));
         return i;
       }
       case 'shortcut': {
-        const box = h('div', { class: 'keybox', tabindex: '0', role: 'textbox', id, 'aria-label': YTX.tr.label(item) });
+        const box = h('div', { class: 'ui-input keybox', tabindex: '0', role: 'textbox', id, 'aria-label': YTX.tr.label(item) });
         box.dataset.key = item.key;
         const show = () => { const c = ctx.get(item.key); box.textContent = c || YTX.t('ui.off', '(off)'); box.classList.toggle('empty', !c); };
         show();
@@ -84,7 +88,7 @@
         return box;
       }
       case 'action':
-        return h('button', { class: item.danger ? 'danger' : '', onclick: () => ctx.run(item.id) }, YTX.tr.label(item));
+        return h('button', { class: 'ui-btn' + (item.danger ? ' ui-btn--danger' : ''), onclick: () => ctx.run(item.id) }, YTX.tr.label(item));
       default:
         return null;
     }

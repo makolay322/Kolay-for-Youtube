@@ -1,38 +1,43 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-ui-theme="portal">
 <head>
   <meta charset="utf-8">
   <title>Kolay for YouTube</title>
+  <link rel="stylesheet" href="../ui-kit/tokens.css">
+  <link rel="stylesheet" href="../ui-kit/themes/portal-claude-orange.css">
+  <link rel="stylesheet" href="../ui-kit/components/base.css">
   <link rel="stylesheet" href="../options/options.css">
   <style>
-    body { width: 340px; max-height: 600px; background: var(--card); }
-    .wrap { padding: 4px 14px 8px; }
-    .top { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 0; }
-    .top h1 { font-size: 15px; margin: 0; }
-    .top small { color: var(--muted); }
-    .row { grid-template-columns: 1fr auto; padding: 4px 0; border-top: 0; min-height: 32px; }
-    .row .label { font-weight: 500; font-size: 13px; }
-    .row .label.strong { font-weight: 700; }
-    .row input[type=number] { width: 80px; }
-    .row select { width: 150px; }
-    .row.sel { grid-template-columns: 1fr; gap: 4px; }
+    body { width: 340px; min-height: 120px; max-height: 600px; background: var(--color-surface); }
+    body.dlg { min-height: 280px; }
+    .wrap { padding: var(--space-1) var(--space-4) var(--space-2); }
+    .top { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-4) 0; }
+    .top h1 { font-size: var(--text-md); margin: 0; }
+    .top small { color: var(--color-ink-3); font-size: var(--text-xs); }
+    .row { grid-template-columns: minmax(0, 1fr) auto; padding: var(--space-1) 0; border-top: 0; min-height: 36px; }
+    .row .label { font-weight: var(--fw-medium); font-size: var(--text-sm); }
+    .row .label.strong { font-weight: var(--fw-strong); font-size: var(--text-md); }
+    input[type=number].ui-input { width: 80px; }
+    .row select.ui-input { width: 150px; }
+    .row.sel { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
     .row.sel .ctl { justify-content: stretch; }
-    .row.sel select { width: 100%; }
-    h3 { margin: 10px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-    #pl { margin-top: 4px; } #pl button { width: 100%; margin-top: 6px; }
-    .pl-info { white-space: pre-wrap; font-size: 12.5px; }
-    button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-    .foot { position: sticky; bottom: 0; padding: 8px 14px 10px; background: var(--card); border-top: 1px solid var(--line); } /* always reachable without scrolling */
+    .row.sel select.ui-input { width: 100%; }
+    h3 { margin: var(--space-3) 0 var(--space-1); font: var(--fw-strong) var(--text-xs)/1.2 var(--font-body); text-transform: uppercase; letter-spacing: .06em; color: var(--color-ink-3); }
+    #pl button { width: 100%; margin-top: var(--space-2); }
+    .pl-info { white-space: pre-wrap; font-size: var(--text-sm); color: var(--color-ink-2); }
+    .foot { position: sticky; bottom: 0; padding: var(--space-2) var(--space-4) var(--space-3); background: var(--color-surface); border-top: 1px solid var(--color-line); } /* always reachable without scrolling */
     .foot button { width: 100%; }
     body.off .wrap .row:not(.master), body.off .wrap h3 { opacity: .45; }
-    .off-note { color: var(--muted); font-size: 12px; margin: 0 0 6px; }
+    .off-note { color: var(--color-warn); font-size: var(--text-sm); margin: 0 0 var(--space-2); }
+    .off-note::before { content: "! "; font-weight: var(--fw-head); }
+    .skel { display: grid; gap: var(--space-3); padding: var(--space-3) 0; }
   </style>
 </head>
 <body>
   <div class="top"><h1 class="brand"><img src="../icons/icon32.png" alt="" width="22" height="22">Kolay for YouTube</h1><small id="ver"></small></div>
-  <div class="wrap" id="list"></div>
+  <div class="wrap" id="list" aria-busy="true"><div class="skel"><span class="ui-skel"></span><span class="ui-skel"></span><span class="ui-skel"></span><span class="ui-skel"></span></div></div>
   <div class="wrap" id="pl" hidden></div>
-  <div class="foot"><button id="opts" data-i18n="ui.allSettings">All settings…</button></div>
+  <div class="foot"><button id="opts" class="ui-btn" data-i18n="ui.allSettings">All settings…</button></div>
   <script src="../shared/schema.js"></script>
   <script src="../shared/i18n.js"></script>
   <script src="../shared/locales/tr.js"></script>
@@ -42,6 +47,7 @@
   <script src="../shared/locales/fr.js"></script>
   <script src="../shared/locales/ru.js"></script>
   <script src="../shared/locales/ja.js"></script>
+  <script src="../ui-kit/components/ui.js"></script>
   <script src="../shared/ui.js"></script>
   <script src="popup.js"></script>
 </body>
