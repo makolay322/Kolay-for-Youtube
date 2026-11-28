@@ -466,6 +466,7 @@
     if (!toastEl) {
       toastEl = document.createElement('div');
       toastEl.className = 'ytx-gem-toast';
+      toastEl.setAttribute('role', 'status');
       document.body.appendChild(toastEl);
     }
     toastEl.textContent = '';
@@ -596,6 +597,7 @@
     if (!bar) {
       bar = document.createElement('div');
       bar.className = 'ytx-gem-bar';
+      bar.setAttribute('role', 'region');
       const label = document.createElement('span');
       const go = document.createElement('button'); go.type = 'button'; go.className = 'ytx-go';
       const clr = document.createElement('button'); clr.type = 'button';

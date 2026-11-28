@@ -1,0 +1,32 @@
+/* ui-kit toast.css — Sonner davranışının bağımlılıksız karşılığı (toast.js). Konum: altta ortada (varsayılan).
+   Mobilde alt menü varsa: :root{--ui-toast-offset:calc(60px + 16px)} ile yukarı al. */
+.ui-toaster{position:fixed;z-index:var(--z-toast);left:50%;bottom:calc(var(--ui-toast-offset,16px) + env(safe-area-inset-bottom,0px));
+  width:min(380px,calc(100vw - 32px));transform:translateX(-50%);margin:0;padding:0;pointer-events:none}
+.ui-toaster[data-pos=bottom-right]{left:auto;right:max(16px,env(safe-area-inset-right,0px));transform:none}
+.ui-toaster[data-pos=top-center]{bottom:auto;top:calc(var(--ui-toast-offset,16px) + env(safe-area-inset-top,0px))}
+.ui-toaster ol{position:relative;margin:0;padding:0;list-style:none;transition:height var(--dur-4) var(--ease-out)}
+.ui-toast{position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;overflow:hidden;pointer-events:auto;touch-action:none;
+  border:1px solid var(--color-line-strong);border-radius:var(--radius-lg);background:var(--color-surface-2);color:var(--color-ink);
+  box-shadow:var(--shadow-2);transform-origin:50% 100%;will-change:transform;
+  transition:transform var(--dur-4) var(--ease-out),opacity var(--dur-4) var(--ease-out),height var(--dur-4) var(--ease-out)}
+.ui-toaster[data-pos=top-center] .ui-toast{bottom:auto;top:0;transform-origin:50% 0}
+.ui-toast[data-dragging]{transition:none}
+.ui-toast__in{display:flex;align-items:flex-start;gap:var(--space-3);padding:var(--space-3) var(--space-3) var(--space-3) var(--space-4);transition:opacity var(--dur-3) var(--ease-out)}
+.ui-toast__ico{flex:none;width:18px;height:18px;margin-top:1px;color:var(--color-ink-3)}
+.ui-toast[data-type=success] .ui-toast__ico{color:var(--color-ok)}
+.ui-toast[data-type=error]{border-color:color-mix(in srgb,var(--color-danger) 55%,var(--color-line-strong))}
+.ui-toast[data-type=error] .ui-toast__ico{color:var(--color-danger)}
+.ui-toast[data-type=warning] .ui-toast__ico{color:var(--color-warn)}
+.ui-toast[data-type=info] .ui-toast__ico{color:var(--color-info)}
+.ui-toast[data-type=loading] .ui-toast__ico{color:var(--color-accent-ink);animation:ui-spin .9s linear infinite}
+@keyframes ui-spin{to{transform:rotate(1turn)}}
+.ui-toast__txt{flex:1;min-width:0;font:var(--fw-strong) var(--text-sm)/1.35 var(--font-body);overflow-wrap:anywhere}
+.ui-toast__desc{display:block;margin-top:2px;font-weight:var(--fw-body);color:var(--color-ink-2)}
+.ui-toast__act{flex:none;align-self:center}
+.ui-toast__x{flex:none;position:relative;display:grid;place-items:center;width:22px;height:22px;margin:-2px -2px 0 0;padding:0;border:0;border-radius:var(--radius-sm);
+  background:none;color:var(--color-ink-3);cursor:pointer;opacity:.75}
+.ui-toast__x::before{content:"";position:absolute;inset:-10px}
+.ui-toast__x:hover,.ui-toast__x:focus-visible{opacity:1;color:var(--color-ink);background:var(--color-surface)}
+.ui-toast__x svg{width:14px;height:14px}
+.ui-toast svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){.ui-toast[data-type=loading] .ui-toast__ico{animation-duration:2.4s}}

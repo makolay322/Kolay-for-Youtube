@@ -2,10 +2,17 @@
 (async function () {
   'use strict';
   const YTX = window.YTX, h = YTX.h, { t, tr } = YTX;
-  let s = await YTX.loadSettings();
+  const list = document.getElementById('list');
+  let s;
+  try { s = await YTX.loadSettings(); } catch (e) {
+    YTX.setLang('auto'); YTX.applyStatic();
+    list.textContent = ''; list.removeAttribute('aria-busy');
+    list.append(h('div', { class: 'ui-empty ui-empty--error', role: 'alert' }, h('p', { class: 'ui-empty__title' }, t('ui.loadFail', 'Could not load the settings.'))));
+    document.getElementById('opts').addEventListener('click', () => { chrome.runtime.openOptionsPage(); window.close(); });
+    return;
+  }
   YTX.setLang(s.ui_lang);
   YTX.applyStatic();
-  const list = document.getElementById('list');
 
   let patch = {}, timer = null;
   const ctx = {
@@ -25,10 +32,10 @@
     document.body.classList.toggle('off', !s.enabled);
     offNote.hidden = !!s.enabled;
   }
-  const offNote = h('p', { class: 'off-note', hidden: true }, t('ui.offNote', 'The extension is off — no feature runs.'));
+  const offNote = h('p', { class: 'off-note', hidden: true, role: 'status' }, t('ui.offNote', 'The extension is off — no feature runs.'));
 
   function render() {
-    list.textContent = '';
+    list.textContent = ''; list.removeAttribute('aria-busy');
     // Master switch
     const master = YTX.ITEMS.enabled;
     list.append(row(master, true), offNote);
@@ -63,10 +70,15 @@
       : st.removed || st.failed
         ? t('ui.plDone', 'Removed: {r} · Failed: {f}', { r: st.removed, f: st.failed }) + (st.lastReason ? '\n' + t('ui.plLastError', 'Last error:') + ' ' + st.lastReason : '')
         : t('ui.plReady', 'Ready · loaded videos: {n}', { n: st.items }));
-    const btn = h('button', { class: st.running ? '' : 'primary', onclick: async () => {
+    const btn = h('button', { type: 'button', class: 'ui-btn' + (st.running ? '' : ' ui-btn--primary'), onclick: async () => {
       if (st.running) { await send('stop'); }
       else {
-        if (s.p_confirm && !confirm(t('ui.plConfirm', 'Videos in this list will be removed one by one (currently loaded: {n}). Continue?', { n: st.items }))) return;
+        if (s.p_confirm) {
+          clearTimeout(plTimer); document.body.classList.add('dlg');
+          const ok = await UI.confirm({ title: t('ui.confirmTitle', 'Are you sure?'), text: t('ui.plConfirm', 'Videos in this list will be removed one by one (currently loaded: {n}). Continue?', { n: st.items }), danger: true, ok: t('ui.plClear', 'Clear list'), cancel: t('ui.cancel', 'Cancel') });
+          document.body.classList.remove('dlg');
+          if (!ok) { renderPlaylist(); return; }
+        }
         await send('start');
       }
       renderPlaylist();

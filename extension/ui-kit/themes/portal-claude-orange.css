@@ -1,0 +1,68 @@
+/* Tema: portal "Claude turuncusu" — sıcak koyu nötr yüzeyler, tek sıcak turuncu aksan (#D97757 ailesi).
+   Kullanım: <html data-ui-theme="portal" data-theme="dark|light">. data-theme yoksa sistem tercihi.
+   Yalnız --color-* tanımlar; yapı değerleri tokens.css'te. Kontrast (WCAG AA) README'deki betikle ölçüldü:
+   koyu: ink3/surface 5.4, aksan metni/surface 6.6, on-accent/accent 6.0 · açık: ink3/surface 5.8, aksan metni 5.8, on-accent 4.8 */
+
+[data-ui-theme="portal"]{
+  color-scheme:dark;
+  --color-bg:#191512;
+  --color-surface:#221d19;
+  --color-surface-2:#2b2520;
+  --color-well:#14110e;            /* girdi/çukur zemin */
+  --color-line:rgb(240 225 210 / .10);
+  --color-line-strong:rgb(240 225 210 / .20);
+  --color-ink:#f3ede7;
+  --color-ink-2:#c2b7ab;
+  --color-ink-3:#9d9185;
+  --color-accent:#d97757;          /* Claude turuncusu: dolgu */
+  --color-accent-hover:#e3876a;
+  --color-accent-ink:#e58b6c;      /* aksan rengi METİN olarak (yüzey üstünde AA) */
+  --color-on-accent:#1d0f08;
+  --color-accent-soft:rgb(217 119 87 / .14);
+  --color-ok:#8fcca5;
+  --color-warn:#e9bd63;
+  --color-danger:#f0918a;
+  --color-on-danger:#2a0f0c;
+  --color-info:#9fc6e4;
+  --color-focus:#f0a184;
+  --color-scrim:rgb(12 9 7 / .62);
+  --color-shadow:6 4 2;
+  --color-glow:transparent;        /* portal: parlama yok, düz */
+}
+[data-ui-theme="portal"][data-theme="light"]{
+  color-scheme:light;
+  --color-bg:#f8f4ef;
+  --color-surface:#ffffff;
+  --color-surface-2:#f3ede6;
+  --color-well:#efe8e0;
+  --color-line:rgb(60 40 25 / .11);
+  --color-line-strong:rgb(60 40 25 / .22);
+  --color-ink:#28201a;
+  --color-ink-2:#5a4f46;
+  --color-ink-3:#6f6359;
+  --color-accent:#b9532f;          /* açık zeminde AA için ailenin koyu tonu */
+  --color-accent-hover:#a8481f;
+  --color-accent-ink:#a8481f;
+  --color-on-accent:#ffffff;
+  --color-accent-soft:rgb(217 119 87 / .14);
+  --color-ok:#2a7450;
+  --color-warn:#82590a;
+  --color-danger:#b3393a;
+  --color-on-danger:#ffffff;
+  --color-info:#245f8a;
+  --color-focus:#b9532f;
+  --color-scrim:rgb(40 28 20 / .38);
+  --color-shadow:60 40 25;
+  --color-glow:transparent;
+}
+@media (prefers-color-scheme:light){
+  [data-ui-theme="portal"]:not([data-theme]){
+    color-scheme:light;
+    --color-bg:#f8f4ef;--color-surface:#ffffff;--color-surface-2:#f3ede6;--color-well:#efe8e0;
+    --color-line:rgb(60 40 25 / .11);--color-line-strong:rgb(60 40 25 / .22);
+    --color-ink:#28201a;--color-ink-2:#5a4f46;--color-ink-3:#6f6359;
+    --color-accent:#b9532f;--color-accent-hover:#a8481f;--color-accent-ink:#a8481f;--color-on-accent:#ffffff;--color-accent-soft:rgb(217 119 87 / .14);
+    --color-ok:#2a7450;--color-warn:#82590a;--color-danger:#b3393a;--color-on-danger:#ffffff;--color-info:#245f8a;
+    --color-focus:#b9532f;--color-scrim:rgb(40 28 20 / .38);--color-shadow:60 40 25;--color-glow:transparent;
+  }
+}
