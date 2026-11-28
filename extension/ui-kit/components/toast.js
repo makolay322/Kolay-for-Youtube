@@ -58,12 +58,19 @@
     setTimeout(() => { r.textContent = t.msg + (t.description ? '. ' + t.description : ''); }, 50);
   }
 
+  function svgFrom(str) {
+    const d = new DOMParser().parseFromString(str.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'), 'image/svg+xml');
+    return document.importNode(d.documentElement, true);
+  }
+
   function render(t) {
     const el = t.el;
     el.dataset.type = t.type;
-    el.innerHTML =
-      '<div class="ui-toast__in"><svg class="ui-toast__ico" viewBox="0 0 24 24" aria-hidden="true">' + (ICON[t.type] || ICON.default) +
-      '</svg><div class="ui-toast__txt"><span></span></div></div>';
+    const inEl = document.createElement('div'); inEl.className = 'ui-toast__in';
+    inEl.append(svgFrom('<svg class="ui-toast__ico" viewBox="0 0 24 24" aria-hidden="true">' + (ICON[t.type] || ICON.default) + '</svg>'));
+    const tx = document.createElement('div'); tx.className = 'ui-toast__txt'; tx.append(document.createElement('span'));
+    inEl.append(tx);
+    el.replaceChildren(inEl);
     const txt = el.querySelector('.ui-toast__txt');
     txt.firstChild.textContent = t.msg;
     if (t.description) { const d = document.createElement('span'); d.className = 'ui-toast__desc'; d.textContent = t.description; txt.append(d); }
@@ -75,7 +82,7 @@
       inner.append(b);
     }
     const x = document.createElement('button');
-    x.type = 'button'; x.className = 'ui-toast__x'; x.innerHTML = X; x.setAttribute('aria-label', 'Kapat');
+    x.type = 'button'; x.className = 'ui-toast__x'; x.append(svgFrom(X)); x.setAttribute('aria-label', 'Kapat');
     x.onclick = (e) => { e.stopPropagation(); dismiss(t.id); };
     inner.append(x);
   }
