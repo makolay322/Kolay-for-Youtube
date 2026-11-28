@@ -46,6 +46,8 @@
     }
   }
 
+  let loopSet = false;
+
   // ---------- Per-video defaults ----------
   function applyDefaults() {
     const v = video(), s = YTX.s;
@@ -55,7 +57,7 @@
     applyQuality();
     if (s.e_captions === 'never') bridge('setCaptions', 'never');
     else if (s.e_captions === 'on') applyCaptions(s.e_captionLang.trim());
-    if (s.e_autoLoop) v.loop = true;
+    if (s.e_autoLoop) { v.loop = true; loopSet = true; }
     if (s.e_noAutonext) autoNextOff();
     if (s.e_noAutoplay && !(s.e_noAutoplayList && /[?&]list=/.test(location.search))) {
       // Pause as soon as a new video loads; leave it alone if the user steps in (click/key)
@@ -171,6 +173,10 @@
       const v = video();
       if (v) v.loop = false;
     },
-    update() { applyVars(); },
+    update() {
+      applyVars();
+      // Loop switched off in settings: undo only what we turned on, not a loop the user set themselves
+      if (!YTX.s.e_autoLoop && loopSet) { loopSet = false; const v = video(); if (v) v.loop = false; }
+    },
   });
 })();
