@@ -21,6 +21,8 @@ jobs:
         run: node tools/check-i18n.js
       - name: Unit test (audio language)
         run: node tools/test-dub.js
+      - name: Unit test (Gemini summary)
+        run: node tools/test-summarize.js
       - name: Build store packages
         run: python3 tools/build.py --unpacked
       - name: Lint Firefox package (web-ext)

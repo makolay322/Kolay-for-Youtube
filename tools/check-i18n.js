@@ -56,4 +56,27 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.js')).sort()) {
   console.log(`${code}: ${Object.keys(loc).length}/${Object.keys(en).length}` + (problems.length ? '' : ' ok'));
   for (const [what, l] of problems) { bad++; console.log(`  ${what}: ${l.join(', ')}`); }
 }
+// 3. Inline string tables of content scripts (const STR = { en: {...}, tr: {...}, ... }): same keys and placeholders as en
+const vm = require('vm');
+const LANGS = ['en', 'tr', 'de', 'es', 'pt', 'fr', 'ru', 'ja'];
+for (const f of walk(path.join(EXT, 'content')).filter((f) => f.endsWith('.js'))) {
+  const src = fs.readFileSync(f, 'utf8');
+  const m = /\n(\s*)const STR = (\{[\s\S]*?\n\1\});/.exec(src);
+  if (!m) continue;
+  const tbl = vm.runInNewContext('(' + m[2] + ')');
+  const name = path.relative(EXT, f);
+  const probs = [];
+  for (const l of LANGS) {
+    const t = tbl[l];
+    if (!t) { probs.push(l + ': missing language'); continue; }
+    const miss = Object.keys(tbl.en).filter((k) => !(k in t) || !String(t[k]).trim());
+    const extra = Object.keys(t).filter((k) => !(k in tbl.en));
+    const phm = Object.keys(t).filter((k) => k in tbl.en && ph(String(t[k])) !== ph(String(tbl.en[k])));
+    if (miss.length) probs.push(l + ' missing: ' + miss.join(', '));
+    if (extra.length) probs.push(l + ' stale: ' + extra.join(', '));
+    if (phm.length) probs.push(l + ' placeholder mismatch: ' + phm.join(', '));
+  }
+  console.log(`${name}: ${LANGS.length} languages x ${Object.keys(tbl.en).length} strings` + (probs.length ? '' : ' ok'));
+  for (const pr of probs) { bad++; console.log('  ' + pr); }
+}
 process.exit(bad ? 1 : 0);
