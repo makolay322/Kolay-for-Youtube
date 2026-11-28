@@ -23,6 +23,8 @@ jobs:
         run: node tools/test-dub.js
       - name: Unit test (Gemini summary)
         run: node tools/test-summarize.js
+      - name: Unit test (hiding patterns)
+        run: node tools/test-clutter.js
       - name: Build store packages
         run: python3 tools/build.py --unpacked
       - name: Lint Firefox package (web-ext)
