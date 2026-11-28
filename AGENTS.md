@@ -32,4 +32,5 @@ Raise the version **slowly**. Every bump is a real store release, so:
 - `extension/content/summarize.js` (YouTube side: buttons, transcript fallback chain, prompts, batch mode) and `extension/content/gemini.js` (gemini.google.com side: attach, fill, send). They talk through `chrome.storage.local` keys `ytxGemini:<token>`; the token travels in the URL hash `#ytx=<token>`.
 - YouTube client versions for the transcript live in `CLIENTS` in `summarize.js` (and are mirrored in `tools/smoke-transcript.py`). Gemini selectors live in `SELECTORS` at the top of `gemini.js`.
 - `.github/workflows/smoke.yml` fetches three fixed transcripts daily and opens an issue labelled `transcript-smoke` when it breaks.
+- `tools/test-summarize.js` checks the transcript fallback chain, error messages, time limits and cancel with fake YouTube answers (no network); `tools/check-i18n.js` also checks the inline `STR` tables of `summarize.js` and `gemini.js`.
 - Diagnostics (last problem, history, Gemini page check) are in `chrome.storage.local` (`ytxGeminiLast`, `ytxGeminiHistory`, `ytxGeminiHealth`) and shown in the settings page.
