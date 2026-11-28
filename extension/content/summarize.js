@@ -14,7 +14,6 @@
   const STALE_MS = 10 * 60 * 1000;
   const MAX_CHARS = 1500000;              // the transcript travels as an attached .txt file (the chat box itself holds 32,000 characters)
   const MAX_BATCH = 10;
-  const GESTURE_WAIT_MS = 2500;           // open the Gemini tab after the fetch only if it is quick (the click gesture expires after ~5 s)
   const TILE_ATTR = 'data-ytx-gem';
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -41,6 +40,9 @@
       empty: 'The video has captions, but YouTube returned them empty. Try again later.',
       copied: 'Prompt and transcript copied.', copyFail: 'Could not copy.', bar: '{n} selected', barGo: 'Summarize together', barClear: 'Clear',
       limit: 'At most {n} videos at once.', partial: '{n} video(s) without a transcript were skipped.', ready: 'Transcript ready.', openIt: 'Open Gemini',
+      cancel: 'Cancel', cancelled: 'Cancelled.', retry: 'Retry', sent: 'Opened in Gemini.', copyInstead: 'Copy instead',
+      timeout: 'YouTube did not answer in time. Check your connection and try again.', network: 'Could not reach YouTube. Check your connection and try again.',
+      http: 'YouTube refused to hand out the transcript right now. Try again in a few minutes.',
     },
     tr: {
       tip: 'Gemini ile özetle', copyTip: 'İstemi ve transkripti kopyala', shift: 'Shift+tık: birden çok video seç', busy: 'Transkript alınıyor…',
@@ -50,6 +52,9 @@
       empty: 'Videoda altyazı var ama YouTube boş döndürdü. Biraz sonra tekrar dene.',
       copied: 'İstem ve transkript kopyalandı.', copyFail: 'Kopyalanamadı.', bar: '{n} video seçildi', barGo: 'Birlikte özetle', barClear: 'Temizle',
       limit: 'Aynı anda en fazla {n} video.', partial: '{n} videonun transkripti yok, atlandı.', ready: 'Transkript hazır.', openIt: 'Gemini\'yi aç',
+      cancel: 'İptal', cancelled: 'İptal edildi.', retry: 'Tekrar dene', sent: 'Gemini\'de açıldı.', copyInstead: 'Bunun yerine kopyala',
+      timeout: 'YouTube zamanında yanıt vermedi. Bağlantını kontrol edip tekrar dene.', network: 'YouTube\'a ulaşılamadı. Bağlantını kontrol edip tekrar dene.',
+      http: 'YouTube şu anda transkripti vermeyi reddetti. Birkaç dakika sonra tekrar dene.',
     },
     de: {
       tip: 'Mit Gemini zusammenfassen', copyTip: 'Prompt und Transkript kopieren', shift: 'Umschalt+Klick: mehrere Videos auswählen', busy: 'Transkript wird geladen…',
@@ -59,6 +64,9 @@
       empty: 'Das Video hat Untertitel, YouTube lieferte sie aber leer. Versuche es später erneut.',
       copied: 'Prompt und Transkript kopiert.', copyFail: 'Kopieren fehlgeschlagen.', bar: '{n} ausgewählt', barGo: 'Gemeinsam zusammenfassen', barClear: 'Leeren',
       limit: 'Höchstens {n} Videos gleichzeitig.', partial: '{n} Video(s) ohne Transkript wurden übersprungen.', ready: 'Transkript bereit.', openIt: 'Gemini öffnen',
+      cancel: 'Abbrechen', cancelled: 'Abgebrochen.', retry: 'Erneut versuchen', sent: 'In Gemini geöffnet.', copyInstead: 'Stattdessen kopieren',
+      timeout: 'YouTube hat nicht rechtzeitig geantwortet. Prüfe die Verbindung und versuche es erneut.', network: 'YouTube ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.',
+      http: 'YouTube gibt das Transkript gerade nicht heraus. Versuche es in ein paar Minuten erneut.',
     },
     es: {
       tip: 'Resumir con Gemini', copyTip: 'Copiar prompt y transcripción', shift: 'Mayús+clic: seleccionar varios vídeos', busy: 'Obteniendo la transcripción…',
@@ -68,6 +76,9 @@
       empty: 'El vídeo tiene subtítulos, pero YouTube los devolvió vacíos. Inténtalo más tarde.',
       copied: 'Prompt y transcripción copiados.', copyFail: 'No se pudo copiar.', bar: '{n} seleccionados', barGo: 'Resumir juntos', barClear: 'Limpiar',
       limit: 'Máximo {n} vídeos a la vez.', partial: 'Se omitieron {n} vídeo(s) sin transcripción.', ready: 'Transcripción lista.', openIt: 'Abrir Gemini',
+      cancel: 'Cancelar', cancelled: 'Cancelado.', retry: 'Reintentar', sent: 'Abierto en Gemini.', copyInstead: 'Copiar en su lugar',
+      timeout: 'YouTube no respondió a tiempo. Revisa la conexión e inténtalo de nuevo.', network: 'No se pudo contactar con YouTube. Revisa la conexión e inténtalo de nuevo.',
+      http: 'YouTube se negó a entregar la transcripción ahora mismo. Inténtalo de nuevo en unos minutos.',
     },
     pt: {
       tip: 'Resumir com o Gemini', copyTip: 'Copiar prompt e transcrição', shift: 'Shift+clique: selecionar vários vídeos', busy: 'Obtendo a transcrição…',
@@ -77,6 +88,9 @@
       empty: 'O vídeo tem legendas, mas o YouTube as devolveu vazias. Tente de novo mais tarde.',
       copied: 'Prompt e transcrição copiados.', copyFail: 'Não foi possível copiar.', bar: '{n} selecionados', barGo: 'Resumir juntos', barClear: 'Limpar',
       limit: 'No máximo {n} vídeos de uma vez.', partial: '{n} vídeo(s) sem transcrição foram ignorados.', ready: 'Transcrição pronta.', openIt: 'Abrir o Gemini',
+      cancel: 'Cancelar', cancelled: 'Cancelado.', retry: 'Tentar de novo', sent: 'Aberto no Gemini.', copyInstead: 'Copiar em vez disso',
+      timeout: 'O YouTube não respondeu a tempo. Verifique a conexão e tente de novo.', network: 'Não foi possível acessar o YouTube. Verifique a conexão e tente de novo.',
+      http: 'O YouTube recusou entregar a transcrição agora. Tente de novo em alguns minutos.',
     },
     fr: {
       tip: 'Résumer avec Gemini', copyTip: 'Copier le prompt et la transcription', shift: 'Maj+clic : sélectionner plusieurs vidéos', busy: 'Récupération de la transcription…',
@@ -86,6 +100,9 @@
       empty: 'La vidéo a des sous-titres, mais YouTube les a renvoyés vides. Réessayez plus tard.',
       copied: 'Prompt et transcription copiés.', copyFail: 'Copie impossible.', bar: '{n} sélectionnées', barGo: 'Résumer ensemble', barClear: 'Effacer',
       limit: '{n} vidéos maximum à la fois.', partial: '{n} vidéo(s) sans transcription ont été ignorées.', ready: 'Transcription prête.', openIt: 'Ouvrir Gemini',
+      cancel: 'Annuler', cancelled: 'Annulé.', retry: 'Réessayer', sent: 'Ouvert dans Gemini.', copyInstead: 'Copier à la place',
+      timeout: "YouTube n'a pas répondu à temps. Vérifiez la connexion et réessayez.", network: 'Impossible de joindre YouTube. Vérifiez la connexion et réessayez.',
+      http: 'YouTube refuse de fournir la transcription pour le moment. Réessayez dans quelques minutes.',
     },
     ru: {
       tip: 'Кратко пересказать в Gemini', copyTip: 'Скопировать запрос и транскрипт', shift: 'Shift+клик: выбрать несколько видео', busy: 'Получение транскрипта…',
@@ -95,6 +112,9 @@
       empty: 'У видео есть субтитры, но YouTube вернул их пустыми. Попробуйте позже.',
       copied: 'Запрос и транскрипт скопированы.', copyFail: 'Не удалось скопировать.', bar: 'Выбрано: {n}', barGo: 'Пересказать вместе', barClear: 'Сбросить',
       limit: 'Не более {n} видео сразу.', partial: 'Пропущено видео без транскрипта: {n}.', ready: 'Транскрипт готов.', openIt: 'Открыть Gemini',
+      cancel: 'Отмена', cancelled: 'Отменено.', retry: 'Повторить', sent: 'Открыто в Gemini.', copyInstead: 'Скопировать вместо этого',
+      timeout: 'YouTube не ответил вовремя. Проверьте подключение и попробуйте снова.', network: 'Не удалось связаться с YouTube. Проверьте подключение и попробуйте снова.',
+      http: 'YouTube сейчас не отдаёт транскрипт. Попробуйте через несколько минут.',
     },
     ja: {
       tip: 'Gemini で要約', copyTip: 'プロンプトと文字起こしをコピー', shift: 'Shift+クリック: 複数の動画を選択', busy: '文字起こしを取得中…',
@@ -104,6 +124,9 @@
       empty: '字幕はありますが、YouTube が空で返しました。後でもう一度お試しください。',
       copied: 'プロンプトと文字起こしをコピーしました。', copyFail: 'コピーできませんでした。', bar: '{n} 件選択中', barGo: 'まとめて要約', barClear: 'クリア',
       limit: '一度に選べるのは最大 {n} 本です。', partial: '文字起こしのない {n} 本をスキップしました。', ready: '文字起こしの準備ができました。', openIt: 'Gemini を開く',
+      cancel: 'キャンセル', cancelled: 'キャンセルしました。', retry: '再試行', sent: 'Gemini で開きました。', copyInstead: '代わりにコピー',
+      timeout: 'YouTube から時間内に応答がありませんでした。接続を確認して再試行してください。', network: 'YouTube に接続できませんでした。接続を確認して再試行してください。',
+      http: 'YouTube が現在文字起こしの提供を拒否しています。数分後に再試行してください。',
     },
   };
   // Same rule as the settings page: the chosen language, or the browser's UI language when set to automatic
@@ -198,122 +221,149 @@
   }
 
   const err = (code, msg) => { const e = new Error(msg || code); e.code = code; return e; };
+  // Time limits: one request, and the whole fetch (all sources). The test (tools/test-summarize.js) shortens them.
+  // gesture: open the Gemini tab after the fetch only if it is quick (the click gesture expires after ~5 s)
+  const T = { req: 10000, total: 30000, dom: 6000, gesture: 2500 };
+  // run(): signal.reason is 'cancel' (the user) or 'timeout' (the whole fetch took too long)
+  const abortErr = (signal) => err(signal && signal.reason === 'timeout' ? 'timeout' : 'cancelled');
+  function fetchOnce(url, opts, signal) {
+    if (signal && signal.aborted) return Promise.reject(abortErr(signal));
+    const c = new AbortController();
+    const timer = setTimeout(() => c.abort(), T.req);
+    const onAbort = () => c.abort();
+    if (signal) signal.addEventListener('abort', onAbort, { once: true });
+    return fetch(url, Object.assign({}, opts, { signal: c.signal })).catch((e) => {
+      if (signal && signal.aborted) throw abortErr(signal);
+      throw c.signal.aborted ? err('timeout', 'request timeout') : err('network', e && e.message);
+    }).finally(() => { clearTimeout(timer); if (signal) signal.removeEventListener('abort', onAbort); });
+  }
   // One retry for rate limits and server errors
-  async function fetchRetry(url, opts) {
+  async function fetchRetry(url, opts, signal) {
     let res;
     for (let i = 0; i < 2; i++) {
-      res = await fetch(url, opts);
+      res = await fetchOnce(url, opts, signal);
       if (res.status !== 429 && res.status < 500) return res;
       await YTX.sleep(500);
     }
     return res;
   }
 
-  // Bridge to the player API in the page world (content/main-world.js)
-  let seq = 0;
-  const waiting = new Map();
-  window.addEventListener('message', (e) => {
-    const m = e.data;
-    if (e.source !== window || !m || m.ytxr !== 1) return;
-    const w = waiting.get(m.id);
-    if (w) { waiting.delete(m.id); w(m.result); }
-  });
-  function bridge(cmd, ...args) {
-    return new Promise((resolve) => {
-      const id = 's' + (++seq);
-      waiting.set(id, resolve);
-      window.postMessage({ ytx: 1, id, cmd, args }, '*');
-      setTimeout(() => { if (waiting.delete(id)) resolve(null); }, 1500);
-    });
-  }
-
-  async function playerFromClient(id, client) {
+  async function playerFromClient(id, client, signal) {
     const res = await fetchRetry('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
       method: 'POST',
       credentials: 'omit',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ context: { client }, videoId: id }),
-    });
+    }, signal);
     if (!res.ok) throw err('http', 'HTTP ' + res.status);
     const p = await res.json();
     const r = p.captions && p.captions.playerCaptionsTracklistRenderer;
+    const vd = p.videoDetails || {};
     return {
       status: p.playabilityStatus && p.playabilityStatus.status,
-      live: !!(p.videoDetails && (p.videoDetails.isLive || p.videoDetails.isLiveContent)),
+      live: !!(vd.isLive || vd.isUpcoming), // isLiveContent is also true for streams that have ended
       captionTracks: (r && r.captionTracks) || [],
       audioTracks: (r && r.audioTracks) || [],
     };
   }
 
-  async function cuesFromTrack(track, credentials) {
-    const res = await fetchRetry(track.baseUrl, { credentials });
+  async function cuesFromTrack(track, credentials, signal) {
+    const res = await fetchRetry(track.baseUrl, { credentials }, signal);
     if (!res.ok) throw err('http', 'timedtext HTTP ' + res.status);
     return parseCues(await res.text());
   }
 
-  // Last resort: read the "Show transcript" panel of the page
-  async function domCues(id) {
+  // Last resort: read the "Show transcript" panel of the page (new view-model markup first, then the older one)
+  const SEGMENTS = 'transcript-segment-view-model, ytd-transcript-segment-renderer';
+  async function domCues(id, signal) {
     if (location.pathname !== '/watch' || new URLSearchParams(location.search).get('v') !== id) return null;
-    const segs = () => document.querySelectorAll('ytd-transcript-segment-renderer');
+    const segs = () => document.querySelectorAll(SEGMENTS);
     let opened = false;
     if (!segs().length) {
       const btn = document.querySelector('ytd-video-description-transcript-section-renderer button, ytd-video-description-transcript-section-renderer yt-button-shape button');
       if (!btn) return null;
       btn.click(); opened = true;
     }
-    const found = await YTX.waitFor(() => (segs().length ? segs() : null), 6000);
+    const found = await YTX.waitFor(() => (segs().length ? segs() : null), T.dom, { get cancelled() { return !!(signal && signal.aborted); } });
     let cues = null;
     if (found) {
       cues = [...found].map((el) => {
-        const ts = (el.querySelector('.segment-timestamp') || {}).textContent || '';
-        const s = ((el.querySelector('.segment-text') || {}).textContent || '').replace(/\s+/g, ' ').trim();
+        const ts = (el.querySelector('.ytwTranscriptSegmentViewModelTimestamp, .segment-timestamp') || {}).textContent || '';
+        const textEl = el.querySelector('.segment-text') || el.querySelector('span[role="text"], .ytAttributedStringHost');
+        const s = ((textEl || {}).textContent || '').replace(/\s+/g, ' ').trim();
         const t = ts.trim().split(':').reduce((acc, p) => acc * 60 + (Number(p) || 0), 0);
         return { t, s };
       }).filter((c) => c.s);
     }
     if (opened) {
-      const close = document.querySelector('ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-searchable-transcript"] #visibility-button button');
+      const panel = found && found[0].closest('ytd-engagement-panel-section-list-renderer');
+      const close = (panel && panel.querySelector('#visibility-button button'))
+        || document.querySelector('ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-searchable-transcript"] #visibility-button button');
       if (close) close.click();
     }
+    if (signal && signal.aborted) throw abortErr(signal);
     return cues && cues.length ? cues : null;
   }
 
+  // Which message fits a failed fetch. Order matters: the TV client now answers every signed-out request with
+  // LOGIN_REQUIRED ("confirm you're not a bot"), so a status only counts when no source answered OK.
+  function classify(seen) {
+    if (seen.clientEmpty) return 'empty';
+    if (seen.live) return 'live';
+    if (seen.tracks) return seen.timeout ? 'timeout' : seen.network ? 'network' : seen.http ? 'http' : 'fail';
+    if (seen.ok) return 'none';
+    if (seen.login) return 'login';
+    if (seen.unplayable) return 'unplayable';
+    return seen.timeout ? 'timeout' : seen.network ? 'network' : seen.http ? 'http' : 'fail';
+  }
+
   // Fallback chain: the page's own player response (signed in), then the Android, iOS and TV clients, then the page's transcript panel.
-  async function fetchTranscript(id, withTime) {
+  // The page's caption URLs now need a proof-of-origin token and come back empty, so an empty answer there
+  // does not mean "the captions are empty".
+  async function fetchTranscript(id, withTime, signal) {
     const trail = [];
-    let status = '', live = false, sawTracks = false, sawNoTracks = false, lastErr = null;
+    const seen = {};
+    let lastErr = null;
     const stages = [['page', async () => {
-      const r = await bridge('getCaptionTracks', id);
+      const r = await YTX.bridge('getCaptionTracks', id);
       return r ? { pr: r, credentials: 'include' } : null;
-    }]].concat(CLIENTS.map(([name, client]) => [name, async () => ({ pr: await playerFromClient(id, client), credentials: 'omit' })]));
+    }]].concat(CLIENTS.map(([name, client]) => [name, async () => ({ pr: await playerFromClient(id, client, signal), credentials: 'omit' })]));
 
     for (const [name, fn] of stages) {
+      if (signal && signal.aborted) throw abortErr(signal);
       try {
         const got = await fn();
         if (!got) { trail.push(name + ':unavailable'); continue; }
         const pr = got.pr;
-        if (pr.live) live = true;
-        if (pr.status && pr.status !== 'OK') { status = status || pr.status; trail.push(name + ':' + pr.status); if (!pr.captionTracks.length) continue; }
-        if (!pr.captionTracks.length) { sawNoTracks = true; trail.push(name + ':no_captions'); continue; }
-        sawTracks = true;
+        if (pr.live) seen.live = true;
+        if (pr.status === 'OK' || !pr.status) seen.ok = true;
+        else {
+          trail.push(name + ':' + pr.status);
+          if (pr.status === 'LOGIN_REQUIRED') seen.login = true;
+          else if (pr.status === 'UNPLAYABLE' || pr.status === 'ERROR') seen.unplayable = true;
+          if (!pr.captionTracks.length) continue;
+        }
+        if (!pr.captionTracks.length) { trail.push(name + ':no_captions'); continue; }
+        seen.tracks = true;
         const track = pickTrack(pr);
-        const cues = await cuesFromTrack(track, got.credentials);
-        if (!cues.length) { trail.push(name + ':timedtext_empty'); continue; }
-        return { text: cuesToText(cues, withTime).slice(0, MAX_CHARS), lang: track.languageCode || '', via: name };
-      } catch (e) { lastErr = e; trail.push(name + ':' + (e.code || 'error')); warn(name, e); }
+        const cues = await cuesFromTrack(track, got.credentials, signal);
+        if (!cues.length) { trail.push(name + ':timedtext_empty'); if (name !== 'page') seen.clientEmpty = true; continue; }
+        return { text: cuesToText(cues, withTime).slice(0, MAX_CHARS), lang: track.languageCode || '', via: name, trail };
+      } catch (e) {
+        if (signal && signal.aborted) throw Object.assign(abortErr(signal), { trail });
+        lastErr = e; seen[e.code] = true; trail.push(name + ':' + (e.code || 'error')); warn(name, e);
+      }
     }
     try {
-      const cues = await domCues(id);
-      if (cues) return { text: cuesToText(cues, withTime).slice(0, MAX_CHARS), lang: '', via: 'dom' };
+      const cues = await domCues(id, signal);
+      if (cues) return { text: cuesToText(cues, withTime).slice(0, MAX_CHARS), lang: '', via: 'dom', trail };
       trail.push('dom:none');
-    } catch (e) { trail.push('dom:error'); warn('dom', e); }
+    } catch (e) {
+      if (signal && signal.aborted) throw Object.assign(abortErr(signal), { trail });
+      trail.push('dom:error'); warn('dom', e);
+    }
 
-    let code = 'fail';
-    if (sawTracks) code = 'empty';
-    else if (status === 'LOGIN_REQUIRED') code = 'login';
-    else if (status === 'UNPLAYABLE' || status === 'ERROR') code = 'unplayable';
-    else if (live) code = 'live';
-    else if (sawNoTracks) code = 'none';
+    const code = classify(seen);
     const e = err(code, code + (lastErr ? ': ' + lastErr.message : ''));
     e.trail = trail;
     throw e;
@@ -466,57 +516,72 @@
   }
 
   const busyIds = new Set();
+  const runs = new Map(); // video id -> AbortController of the fetch in progress
   const settle = (p) => p.then((v) => ({ ok: v }), (e) => ({ err: e }));
+  const RETRY = new Set(['fail', 'empty', 'timeout', 'network', 'http', 'cancelled']);
+  const fullText = (info, tr) => buildPrompt(info, tr, false) + '\n\n--- TRANSCRIPT ---\n' + tr.text;
+  async function copyResult(info, tr) { toast((await copyText(fullText(info, tr))) ? str().copied : str().copyFail); }
 
   // mode: 'gemini' (open Gemini), 'copy' (clipboard), 'prepare' (fetch now, open Gemini on the next click: used by "retry" links)
+  // info: { id, title, channel } or a promise of it. A click on a button that is still busy cancels the fetch.
   async function run(id, info, btn, mode) {
-    if (busyIds.has(id)) return;
-    busyIds.add(id);
+    if (runs.has(id)) { runs.get(id).abort('cancel'); return; }
+    const ctrl = new AbortController();
+    runs.set(id, ctrl);
+    const deadline = setTimeout(() => ctrl.abort('timeout'), T.total);
+    // "Fetching…" with a cancel button, only when it takes a moment
+    const busyTimer = setTimeout(() => { if (runs.get(id) === ctrl) toast(str().busy, { label: str().cancel, fn: () => ctrl.abort('cancel') }, T.total + 5000); }, 600);
     if (btn) btn.classList.add('ytx-gem-busy');
     const token = rand();
-    const hist = { id, title: info.title || '', ts: Date.now() };
+    const hist = { id, title: '', ts: Date.now() };
+    let opened = false;
     try {
       await track(token);
-      const p = settle(fetchTranscript(id, !!YTX.s.g_timestamps));
+      const p = settle(fetchTranscript(id, !!YTX.s.g_timestamps, ctrl.signal));
+      const infoP = Promise.resolve(info);
       let first = null;
-      if (mode === 'gemini') first = await Promise.race([p, YTX.sleep(GESTURE_WAIT_MS).then(() => null)]);
+      if (mode === 'gemini') first = await Promise.race([p, YTX.sleep(T.gesture).then(() => null)]);
       else first = await p;
-
-      const record = (tr) => ({ state: 'ready', kind: 'single', prompt: buildPrompt(info, tr, true), transcript: tr.text, fileName: 'transcript-' + id + '.txt', autoSend: !!YTX.s.g_autoSend });
-
       if (first && first.err) throw first.err; // quick failure: no empty Gemini tab is opened
-      if (mode === 'copy') {
-        const tr = first.ok;
-        const ok = await copyText(buildPrompt(info, tr, false) + '\n\n--- TRANSCRIPT ---\n' + tr.text);
-        toast(ok ? str().copied : str().copyFail);
-        hist.state = ok ? 'ok' : 'error'; hist.mode = 'copy';
-      } else if (mode === 'prepare') {
-        const tr = first.ok;
-        toast(str().ready, { label: str().openIt, fn: async () => { openGemini(token); await put(token, record(tr)); } }, 30000);
-        hist.state = 'ok'; hist.mode = 'prepare';
-      } else {
+
+      const record = (inf, tr) => ({ state: 'ready', kind: 'single', prompt: buildPrompt(inf, tr, true), transcript: tr.text, fileName: 'transcript-' + id + '.txt', autoSend: !!YTX.s.g_autoSend });
+      if (mode === 'gemini') {
         openGemini(token);                                   // inside the click gesture, so the popup blocker allows it
-        if (first) await put(token, record(first.ok));
-        else {
-          await put(token, { state: 'loading' });
-          const r = await p;
-          if (r.err) {
-            await put(token, { state: 'error', code: r.err.code || 'fail', message: messageFor(r.err) });
-            throw r.err;
-          }
-          await put(token, record(r.ok));
-        }
-        hist.state = 'ok'; hist.mode = 'gemini';
+        opened = true;
+        if (!first) await put(token, { state: 'loading' });
       }
+      const r = first || await p;
+      if (r.err) throw r.err;
+      const tr = r.ok;
+      info = await infoP;
+      hist.title = info.title || '';
+      if (mode === 'copy') {
+        const ok = await copyText(fullText(info, tr));
+        toast(ok ? str().copied : str().copyFail);
+        hist.state = ok ? 'ok' : 'error';
+      } else if (mode === 'prepare') {
+        toast(str().ready, { label: str().openIt, fn: async () => { openGemini(token); await put(token, record(info, tr)); } }, 30000);
+        hist.state = 'ok';
+      } else {
+        await put(token, record(info, tr));
+        toast(str().sent, { label: str().copyInstead, fn: () => copyResult(info, tr) }, 8000);
+        hist.state = 'ok';
+      }
+      hist.mode = mode; hist.via = tr.via;
     } catch (e) {
+      const code = (e && e.code) || 'fail';
       warn('run', e, e && e.trail);
-      toast(messageFor(e));
-      hist.state = 'error'; hist.code = (e && e.code) || 'fail';
-      await recordFailure(id, e, e && e.trail);
+      if (opened) await put(token, { state: 'error', code, message: messageFor(e) });
+      const again = RETRY.has(code) ? { label: str().retry, fn: () => run(id, info, btn, mode === 'prepare' ? 'prepare' : mode) } : null;
+      toast(messageFor(e), again, again ? 12000 : 8000);
+      hist.state = code === 'cancelled' ? 'cancelled' : 'error'; hist.code = code;
+      if (code !== 'cancelled') await recordFailure(id, e, e && e.trail);
+      try { if (!hist.title) hist.title = ((await Promise.race([Promise.resolve(info), YTX.sleep(200)])) || {}).title || ''; } catch (x) { /* no title */ }
     } finally {
-      await addHistory(hist);
-      busyIds.delete(id);
+      clearTimeout(deadline); clearTimeout(busyTimer);
+      runs.delete(id);
       if (btn) btn.classList.remove('ytx-gem-busy');
+      await addHistory(hist);
     }
   }
 
@@ -553,12 +618,15 @@
     busyIds.add('batch');
     const items = [...sel].map(([id, info]) => ({ id, info }));
     const token = rand();
+    const ctrl = new AbortController();
+    const deadline = setTimeout(() => ctrl.abort('timeout'), T.total);
     if (bar) bar.classList.add('ytx-busy');
+    let opened = false;
     try {
       await track(token);
-      openGemini(token);
+      openGemini(token); opened = true;
       await put(token, { state: 'loading' });
-      const results = await Promise.all(items.map((it) => settle(fetchTranscript(it.id, false))));
+      const results = await Promise.all(items.map((it) => settle(fetchTranscript(it.id, false, ctrl.signal))));
       const good = items.map((it, i) => Object.assign({}, it, { tr: results[i].ok })).filter((it) => it.tr);
       const skipped = items.length - good.length;
       if (!good.length) {
@@ -575,9 +643,11 @@
       sel.clear(); renderBar();
     } catch (e) {
       warn('batch', e);
+      if (opened) await put(token, { state: 'error', code: (e && e.code) || 'fail', message: messageFor(e) });
       toast(messageFor(e));
       await recordFailure(items[0].id, e, e && e.trail);
     } finally {
+      clearTimeout(deadline);
       busyIds.delete('batch');
       if (bar) bar.classList.remove('ytx-busy');
     }
@@ -606,10 +676,21 @@
     const a = tile.querySelector('a[href^="/@"], a[href^="/channel/"], a[href^="/c/"], ytd-channel-name a');
     return a ? a.textContent.trim() : '';
   };
-  function watchInfo(id) {
+  const watchId = () => (location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : null);
+  // Title and channel of the watch page. Right after an SPA navigation the heading still shows the previous video
+  // for a second or two, so the player's own data is used when it is about this video.
+  async function watchInfo(id) {
     const meta = document.querySelector('ytd-watch-metadata');
     const h1 = meta && meta.querySelector('h1');
     const ch = meta && meta.querySelector('#owner a[href^="/@"], #owner a[href^="/channel/"], ytd-channel-name a');
+    let d = null;
+    for (let i = 0; i < 8; i++) { // give the player up to ~2 s to switch to this video
+      d = await YTX.bridge('getInfo');
+      if (!d || !d.id || d.id === id) break;
+      await YTX.sleep(250);
+    }
+    if (d && d.id === id && d.title) return { id, title: d.title, channel: d.author || '' };
+    if (d && d.id && d.id !== id) return { id, title: '', channel: '' }; // the page has not caught up yet: no title beats a wrong one
     return { id, title: h1 ? h1.textContent.trim() : document.title.replace(/ - YouTube$/, ''), channel: ch ? ch.textContent.trim() : '' };
   }
 
@@ -657,7 +738,7 @@
   let autoRan = '';
   function scanWatch() {
     const host = document.querySelector('ytd-watch-metadata #top-level-buttons-computed');
-    const id = location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : null;
+    const id = watchId();
     if (!host || !id) return;
     const cur = host.querySelector(':scope > .ytx-gem-watch');
     if (!cur || cur.dataset.id !== id) {
@@ -671,14 +752,14 @@
       const label = document.createElement('span');
       label.textContent = str().tip;
       btn.appendChild(label);
-      btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); run(id, watchInfo(id), btn, 'gemini'); }, true);
+      btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const v = watchId() || id; run(v, watchInfo(v), btn, 'gemini'); }, true);
       const cp = document.createElement('button');
       cp.type = 'button';
       cp.className = 'ytx-gem-watch-copy';
       cp.title = str().copyTip;
       cp.setAttribute('aria-label', str().copyTip);
       cp.appendChild(svgIcon(COPY, 'currentColor', '16'));
-      cp.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); run(id, watchInfo(id), cp, 'copy'); }, true);
+      cp.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const v = watchId() || id; run(v, watchInfo(v), cp, 'copy'); }, true);
       host.prepend(cp);
       host.prepend(btn);
     }
@@ -697,7 +778,7 @@
     const t = e.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     if (YTX.comboFromEvent(e) !== key) return;
-    const id = location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : null;
+    const id = watchId();
     if (!id) return;
     e.preventDefault(); e.stopPropagation();
     run(id, watchInfo(id), document.querySelector('.ytx-gem-watch'), 'gemini');
@@ -709,8 +790,11 @@
     document.querySelectorAll('.ytx-gem-watch, .ytx-gem-watch-copy').forEach((b) => b.remove());
     document.querySelectorAll('.ytx-gem-btn').forEach((b) => b.remove());
     document.querySelectorAll('[' + TILE_ATTR + ']').forEach((el) => { el.removeAttribute(TILE_ATTR); el.classList.remove('ytx-gem-sel'); });
+    runs.forEach((c) => c.abort('cancel'));
     sel.clear(); renderBar(); hideToast();
   }
+
+  if (YTX.__test) Object.assign(YTX.__test, { T, fetchTranscript, classify, run, watchInfo }); // tools/test-summarize.js
 
   YTX.register({
     id: 'gemini',
