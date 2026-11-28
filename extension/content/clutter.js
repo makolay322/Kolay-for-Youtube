@@ -140,8 +140,11 @@
 
   function clearAll() { document.querySelectorAll('[' + ATTR + ']').forEach((el) => el.removeAttribute(ATTR)); }
 
+  // Channel pages (/@name, /channel/ID, /c/name, /user/name, any tab): the channel's own videos are never hidden
+  const onChannel = () => /^\/(@[^/]+|channel\/[^/]+|c\/[^/]+|user\/[^/]+)(\/|$)/.test(location.pathname);
+
   function scan() {
-    if (excluded.some((p) => location.pathname.startsWith(p))) { clearAll(); return; }
+    if (onChannel() || excluded.some((p) => location.pathname.startsWith(p))) { clearAll(); return; }
     findTiles().forEach((tile) => tile.toggleAttribute(ATTR, shouldHide(tile)));
     const S = YTX.s;
     document.querySelectorAll(SHELF_SELECTOR).forEach((shelf) => {
