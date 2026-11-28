@@ -10,12 +10,10 @@
 
   const $ = (sel, root) => (root || document).querySelector(sel);
   const h = YTX.h;
-  let toastTimer;
-  function toast(msg, ms) {
-    const el = $('#toast');
-    el.textContent = msg; el.classList.add('on');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), ms || 2400);
-  }
+  // Notices use the kit toast (stacks, pauses on hover, announced to screen readers)
+  function toast(msg, ms) { UI.toast(msg, ms ? { duration: ms } : {}); }
+  // Native confirm() replaced by the kit dialog (focus lands on Cancel)
+  const ask = (text, danger) => UI.confirm({ text, danger: danger !== false, title: t('ui.confirmTitle', 'Are you sure?'), ok: t('ui.ok', 'OK'), cancel: t('ui.cancel', 'Cancel') });
 
   let savedTimer;
   function flashSaved() {
@@ -45,7 +43,7 @@
       const hidden = ids.filter((k) => r[k].c >= settings.r_max).length;
       toast(t('ui.statsMsg', 'Tracked videos: {n}\nHidden (≥{max} impressions): {hidden}', { n: ids.length, max: settings.r_max, hidden }));
     } else if (id === 'repeatReset') {
-      if (!confirm(t('ui.confirmCounters', 'Delete all impression counters?'))) return;
+      if (!(await ask(t('ui.confirmCounters', 'Delete all impression counters?')))) return;
       await chrome.storage.local.remove(REPEAT_KEY);
       toast(t('ui.countersReset', 'Counters reset.'));
     } else if (id === 'gemLast') {
@@ -60,7 +58,7 @@
       try { await navigator.clipboard.writeText(JSON.stringify(info, null, 2)); toast(t('ui.gemCopied', 'Diagnostics copied.')); }
       catch (e) { toast(t('ui.gemCopyFail', 'Could not copy.')); }
     } else if (id === 'gemClear') {
-      if (!confirm(t('ui.gemConfirmClear', 'Delete the summary history and the stored problem?'))) return;
+      if (!(await ask(t('ui.gemConfirmClear', 'Delete the summary history and the stored problem?')))) return;
       await chrome.storage.local.remove([GEM_LAST, GEM_HEALTH, GEM_HIST]);
       renderHistory();
       toast(t('ui.gemCleared', 'History cleared.'));
@@ -88,6 +86,7 @@
   function build() {
     const nav = $('#nav'), main = $('#main');
     nav.textContent = ''; main.textContent = ''; rows = {};
+    main.classList.remove('state-wrap'); main.removeAttribute('aria-busy');
     let lastGroup = null;
     YTX.SCHEMA.forEach((sec) => {
       const title = tr.secTitle(sec);
@@ -97,7 +96,7 @@
       nav.append(a);
       const card = h('section', { id: 'sec_' + sec.id, class: sec.group === 'other' ? 'minor' : '' },
         h('div', { class: 'sec-head' }, h('h2', null, title),
-          h('button', { class: 'sec-reset', onclick: () => resetSection(sec) }, t('ui.resetSection', 'Reset section'))),
+          h('button', { type: 'button', class: 'ui-btn ui-btn--sm ui-btn--ghost sec-reset', onclick: () => resetSection(sec) }, t('ui.resetSection', 'Reset section'))),
         h('p', { class: 'sec-desc' }, tr.secDesc(sec)));
       for (const item of sec.items) {
         const wide = item.type === 'textarea';
@@ -139,7 +138,7 @@
   }
 
   async function resetSection(sec) {
-    if (!confirm(t('ui.confirmSection', 'Reset the settings in “{title}” to defaults?', { title: tr.secTitle(sec) }))) return;
+    if (!(await ask(t('ui.confirmSection', 'Reset the settings in “{title}” to defaults?', { title: tr.secTitle(sec) })))) return;
     const p = {};
     sec.items.forEach((it) => { if (it.key) p[it.key] = it.def; });
     await YTX.saveSettings(p);
@@ -160,7 +159,7 @@
     });
     const nr = $('#noresults');
     nr.hidden = any;
-    if (!any) nr.textContent = t('ui.noResults', 'No settings match “{q}”.', { q: search.value.trim() });
+    if (!any) $('#noresultsMsg').textContent = t('ui.noResults', 'No settings match “{q}”.', { q: search.value.trim() });
   }
   search.addEventListener('input', filter);
   search.addEventListener('keydown', (e) => { if (e.key === 'Escape') { search.value = ''; filter(); search.blur(); } });
@@ -206,7 +205,7 @@
     } catch (err) { toast(t('ui.badFile', 'Invalid settings file.')); }
   });
   $('#reset').addEventListener('click', async () => {
-    if (!confirm(t('ui.confirmAll', 'Reset all settings to defaults?'))) return;
+    if (!(await ask(t('ui.confirmAll', 'Reset all settings to defaults?')))) return;
     await YTX.replaceSettings({});
     settings = await YTX.loadSettings(); applyLang(); toast(t('ui.allReset', 'Settings reset.'));
   });
@@ -234,7 +233,13 @@
   });
 
   (async function init() {
-    settings = await YTX.loadSettings();
+    try { settings = await YTX.loadSettings(); } catch (e) {
+      const main = $('#main'); main.classList.remove('state-wrap'); main.removeAttribute('aria-busy'); main.textContent = '';
+      main.append(h('div', { class: 'ui-empty ui-empty--error', role: 'alert' },
+        h('p', { class: 'ui-empty__title' }, t('ui.loadFail', 'Could not load the settings.')),
+        h('button', { type: 'button', class: 'ui-btn', onclick: () => location.reload() }, t('ui.retry', 'Try again'))));
+      return;
+    }
     $('#ver').textContent = 'v' + chrome.runtime.getManifest().version;
     applyLang();
     if (location.hash.startsWith('#sec_')) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }

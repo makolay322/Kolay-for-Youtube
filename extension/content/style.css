@@ -67,49 +67,68 @@ html.ytx-gridOn ytd-rich-grid-renderer { --ytd-rich-grid-items-per-row: var(--yt
 html.ytx-accentOn .ytp-play-progress, html.ytx-accentOn .ytp-scrubber-button.ytp-swatch-background-color,
 html.ytx-accentOn .ytp-swatch-background-color { background: var(--ytx-accent) !important; }
 
-/* --- Gemini summary button on video tiles --- */
+/* --- Injected UI (Gemini summary, notices). Page-safe: every value is scoped to our own classes via the
+   --ytx-* custom properties below (ui-kit portal palette, dark surface on YouTube), nothing leaks to :root. --- */
+.ytx-gem-btn, .ytx-gem-watch, .ytx-gem-watch-copy, .ytx-gem-toast, .ytx-gem-bar {
+  --ytx-surface: #221d19; --ytx-ink: #f3ede7; --ytx-ink-2: #c2b7ab; --ytx-accent: #d97757; --ytx-on-accent: #1d0f08; --ytx-focus: #f0a184;
+  --ytx-ease: cubic-bezier(.23, 1, .32, 1); box-sizing: border-box;
+}
+.ytx-gem-btn:focus-visible, .ytx-gem-watch:focus-visible, .ytx-gem-watch-copy:focus-visible, .ytx-gem-toast button:focus-visible, .ytx-gem-bar button:focus-visible {
+  outline: 2px solid var(--ytx-focus); outline-offset: 2px;
+}
 [data-ytx-gem] { position: relative; }
 .ytx-gem-btn {
-  position: absolute; top: 8px; left: 8px; z-index: 10; width: 28px; height: 28px; padding: 0;
+  position: absolute; top: 8px; left: 8px; z-index: 10; width: 32px; height: 32px; padding: 0;
   display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%;
-  background: rgba(0, 0, 0, .78); cursor: pointer; opacity: 0; transition: opacity .12s, transform .12s;
+  background: rgba(34, 29, 25, .88); cursor: pointer; opacity: 0; transition: opacity 180ms var(--ytx-ease), transform 120ms var(--ytx-ease), background 180ms var(--ytx-ease);
 }
 [data-ytx-gem]:hover > .ytx-gem-btn, .ytx-gem-btn:focus-visible, .ytx-gem-btn.ytx-gem-busy { opacity: 1; }
-.ytx-gem-btn:hover { transform: scale(1.12); background: rgba(0, 0, 0, .92); }
-.ytx-gem-btn.ytx-gem-busy svg { animation: ytx-gem-spin 1s linear infinite; }
+@media (hover: hover) { .ytx-gem-btn:hover { background: rgba(34, 29, 25, .98); } }
+.ytx-gem-btn:active { transform: scale(.94); }
+.ytx-gem-btn.ytx-gem-busy svg, .ytx-gem-watch.ytx-gem-busy svg { animation: ytx-gem-spin 1s linear infinite; }
 @keyframes ytx-gem-spin { to { transform: rotate(360deg); } }
 
 /* Watch page pill */
 .ytx-gem-watch {
-  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; margin-right: 8px; border: 0; border-radius: 18px;
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; margin-right: 8px; border: 0; border-radius: 18px;
   background: var(--yt-spec-badge-chip-background, rgba(128, 128, 128, .2)); color: var(--yt-spec-text-primary, #fff);
-  font: 500 14px/36px Roboto, Arial, sans-serif; cursor: pointer; white-space: nowrap;
+  font: 500 14px/36px Roboto, Arial, sans-serif; cursor: pointer; white-space: nowrap; transition: background 180ms var(--ytx-ease), transform 120ms var(--ytx-ease);
 }
-.ytx-gem-watch:hover { background: var(--yt-spec-button-chip-background-hover, rgba(128, 128, 128, .35)); }
+.ytx-gem-watch:active, .ytx-gem-watch-copy:active { transform: scale(.97); }
+@media (hover: hover) { .ytx-gem-watch:hover { background: var(--yt-spec-button-chip-background-hover, rgba(128, 128, 128, .35)); } }
 .ytx-gem-watch svg path { fill: #4285f4; }
-.ytx-gem-watch.ytx-gem-busy svg { animation: ytx-gem-spin 1s linear infinite; }
 
 /* Copy button next to the Gemini button on tiles */
-.ytx-gem-btn.ytx-gem-copy { left: 42px; }
+.ytx-gem-btn.ytx-gem-copy { left: 48px; }
 [data-ytx-gem]:hover > .ytx-gem-copy, .ytx-gem-copy:focus-visible { opacity: 1; }
-[data-ytx-gem].ytx-gem-sel > .ytx-gem-btn:not(.ytx-gem-copy) { opacity: 1; box-shadow: 0 0 0 2px #8ab4f8; }
+[data-ytx-gem].ytx-gem-sel > .ytx-gem-btn:not(.ytx-gem-copy) { opacity: 1; box-shadow: 0 0 0 2px var(--ytx-accent); }
 
 /* Copy button on the watch page */
 .ytx-gem-watch-copy {
   display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; margin-right: 8px; border: 0; border-radius: 50%;
-  background: var(--yt-spec-badge-chip-background, rgba(128, 128, 128, .2)); color: var(--yt-spec-text-primary, #fff); cursor: pointer;
+  background: var(--yt-spec-badge-chip-background, rgba(128, 128, 128, .2)); color: var(--yt-spec-text-primary, #fff); cursor: pointer; transition: background 180ms var(--ytx-ease), transform 120ms var(--ytx-ease);
 }
-.ytx-gem-watch-copy:hover { background: var(--yt-spec-button-chip-background-hover, rgba(128, 128, 128, .35)); }
+@media (hover: hover) { .ytx-gem-watch-copy:hover { background: var(--yt-spec-button-chip-background-hover, rgba(128, 128, 128, .35)); } }
 .ytx-gem-watch-copy.ytx-gem-busy { opacity: .5; }
 
 /* Notice and "several videos" bar */
 .ytx-gem-toast, .ytx-gem-bar {
-  position: fixed; left: 24px; bottom: 24px; z-index: 2147483000; display: flex; align-items: center; gap: 10px; max-width: min(520px, 90vw);
-  padding: 10px 14px; border-radius: 10px; background: #202124; color: #e8eaed; font: 14px/1.4 Roboto, Arial, sans-serif; box-shadow: 0 4px 16px rgba(0, 0, 0, .4);
+  position: fixed; left: 24px; bottom: 24px; z-index: 2147483000; display: flex; align-items: center; gap: 12px; max-width: min(520px, 90vw);
+  padding: 12px 16px; border-radius: 14px; background: var(--ytx-surface); color: var(--ytx-ink); border: 1px solid rgba(240, 225, 210, .14);
+  font: 14px/1.45 Roboto, Arial, sans-serif; box-shadow: 0 8px 22px -8px rgba(6, 4, 2, .55);
 }
-.ytx-gem-toast { opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .15s, transform .15s; }
-.ytx-gem-toast.ytx-on { opacity: 1; pointer-events: auto; transform: none; }
-.ytx-gem-bar { bottom: 76px; }
+.ytx-gem-toast { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(8px); transition: opacity 240ms var(--ytx-ease), transform 240ms var(--ytx-ease), visibility 0s linear 240ms; }
+.ytx-gem-toast.ytx-on { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition-delay: 0s; }
+.ytx-gem-bar { bottom: 80px; }
 .ytx-gem-bar.ytx-busy { opacity: .6; pointer-events: none; }
-.ytx-gem-toast button, .ytx-gem-bar button { border: 0; border-radius: 6px; padding: 6px 10px; background: transparent; color: #9aa0a6; font: inherit; cursor: pointer; }
-.ytx-gem-toast button, .ytx-gem-bar button.ytx-go { background: #8ab4f8; color: #202124; }
+.ytx-gem-toast button, .ytx-gem-bar button {
+  min-height: 32px; border: 0; border-radius: 10px; padding: 0 12px; background: transparent; color: var(--ytx-ink-2); font: 600 13px/1 Roboto, Arial, sans-serif; cursor: pointer; transition: transform 120ms var(--ytx-ease);
+}
+.ytx-gem-toast button, .ytx-gem-bar button.ytx-go { background: var(--ytx-accent); color: var(--ytx-on-accent); }
+.ytx-gem-toast button:active, .ytx-gem-bar button:active { transform: scale(.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ytx-gem-btn, .ytx-gem-watch, .ytx-gem-watch-copy, .ytx-gem-toast, .ytx-gem-bar, .ytx-gem-toast button, .ytx-gem-bar button { transition-duration: 1ms !important; transition-delay: 0s !important; transform: none; }
+  .ytx-gem-btn.ytx-gem-busy svg, .ytx-gem-watch.ytx-gem-busy svg { animation: none; }
+  html.ytx-dimClutter [data-ytx-clutter], html.ytx-dimRepeat [data-ytx-repeat] { transition: none; }
+}
