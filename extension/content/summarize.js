@@ -223,7 +223,8 @@
   const err = (code, msg) => { const e = new Error(msg || code); e.code = code; return e; };
   // Time limits: one request, and the whole fetch (all sources). The test (tools/test-summarize.js) shortens them.
   // gesture: open the Gemini tab after the fetch only if it is quick (the click gesture expires after ~5 s)
-  const T = { req: 10000, total: 30000, dom: 6000, gesture: 2500 };
+  // dbl: a second click this soon after the first is a double click, not a cancel
+  const T = { req: 10000, total: 30000, dom: 6000, gesture: 2500, dbl: 600 };
   // run(): signal.reason is 'cancel' (the user) or 'timeout' (the whole fetch took too long)
   const abortErr = (signal) => err(signal && signal.reason === 'timeout' ? 'timeout' : 'cancelled');
   function fetchOnce(url, opts, signal) {
@@ -525,8 +526,9 @@
   // mode: 'gemini' (open Gemini), 'copy' (clipboard), 'prepare' (fetch now, open Gemini on the next click: used by "retry" links)
   // info: { id, title, channel } or a promise of it. A click on a button that is still busy cancels the fetch.
   async function run(id, info, btn, mode) {
-    if (runs.has(id)) { runs.get(id).abort('cancel'); return; }
+    if (runs.has(id)) { const c = runs.get(id); if (Date.now() - c.started >= T.dbl) c.abort('cancel'); return; }
     const ctrl = new AbortController();
+    ctrl.started = Date.now();
     runs.set(id, ctrl);
     const deadline = setTimeout(() => ctrl.abort('timeout'), T.total);
     // "Fetching…" with a cancel button, only when it takes a moment
