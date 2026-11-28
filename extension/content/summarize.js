@@ -608,6 +608,7 @@
     }
     const [label, go, clr] = bar.children;
     label.textContent = fmt(str().bar, { n: sel.size });
+    bar.setAttribute('aria-label', label.textContent);
     go.textContent = str().barGo;
     clr.textContent = str().barClear;
   }
