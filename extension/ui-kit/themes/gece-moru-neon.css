@@ -1,0 +1,31 @@
+/* Tema: "gece moru neon" — derin mor-siyah yüzey, neon mor aksan + magenta ikincil, yalnız odakta/aksanda hafif parlama.
+   Kullanım: <html data-ui-theme="gece">. Yalnız koyu.
+   Kontrast (WCAG AA): ink3/surface 6.3, aksan metni/surface 7.8, on-accent/accent 6.1, danger/surface 7.0 */
+
+[data-ui-theme="gece"]{
+  color-scheme:dark;
+  --color-bg:#0b0713;
+  --color-surface:#140d21;
+  --color-surface-2:#1d132f;
+  --color-well:#08050e;
+  --color-line:rgb(200 170 255 / .12);
+  --color-line-strong:rgb(200 170 255 / .24);
+  --color-ink:#f4edff;
+  --color-ink-2:#bcaed8;
+  --color-ink-3:#9d8dbb;
+  --color-accent:#b86bff;          /* neon mor: dolgu */
+  --color-accent-hover:#c584ff;
+  --color-accent-ink:#c98cff;      /* aksan METİN olarak */
+  --color-on-accent:#14061f;
+  --color-accent-soft:rgb(184 107 255 / .16);
+  --color-accent-2:#ff4fc8;        /* magenta: yalnız ikincil vurgu/gradyan kenar, metin değil */
+  --color-ok:#3ee6a0;
+  --color-warn:#ffc24d;
+  --color-danger:#ff6b98;
+  --color-on-danger:#21040f;
+  --color-info:#62d8ff;
+  --color-focus:#62d8ff;           /* buz-camgöbeği odak halkası: mor zeminde ayırt edilir */
+  --color-scrim:rgb(6 3 12 / .7);
+  --color-shadow:0 0 0;
+  --color-glow:rgb(184 107 255 / .35);   /* yalnız birincil düğme/odak/aktif sekmede */
+}
