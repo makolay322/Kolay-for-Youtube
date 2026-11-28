@@ -88,7 +88,7 @@
       const r = pr.captions && pr.captions.playerCaptionsTracklistRenderer;
       return {
         status: pr.playabilityStatus && pr.playabilityStatus.status,
-        live: !!(pr.videoDetails.isLive || pr.videoDetails.isLiveContent),
+        live: !!(pr.videoDetails.isLive || pr.videoDetails.isUpcoming), // isLiveContent is also true for ended streams
         captionTracks: (r && r.captionTracks) || [],
         audioTracks: (r && r.audioTracks) || [],
       };
