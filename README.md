@@ -76,7 +76,7 @@ When loaded unpacked, the extension checks its own `manifest.json` every 15 minu
 node tools/check-i18n.js     # every locale has every string
 ```
 
-`tools/build.py` writes a separate manifest for each store from `extension/manifest.json`. The Firefox manifest gets the add-on ID and the data-collection declaration. CI builds, checks translations and runs `web-ext lint` on every push. Pushing a `v*` tag attaches the zips to a GitHub release.
+`tools/build.py` writes a separate manifest for each store from `extension/manifest.json`. The Firefox manifest gets the add-on ID and the data-collection declaration. CI builds, checks translations and runs `web-ext lint` on every push; releases are published automatically when `extension/manifest.json`'s `version` is bumped on `main` (see [Releasing](#releasing)).
 
 | Path | What's there |
 |---|---|
@@ -96,4 +96,4 @@ UI strings live in `extension/shared/locales/<lang>.js`; English is written inli
 
 ## License
 
-[MIT](LICENSE). Kolay for YouTube is an independent project and is not affiliated with, endorsed or sponsored by YouTube or Google LLC.
+[MIT](LICENSE). The bundled Sora font is licensed under SIL OFL 1.1 ([`extension/ui-kit/fonts/LICENSE-Sora.txt`](extension/ui-kit/fonts/LICENSE-Sora.txt)). Kolay for YouTube is an independent project and is not affiliated with, endorsed or sponsored by YouTube or Google LLC.
