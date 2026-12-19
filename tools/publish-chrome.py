@@ -24,6 +24,10 @@ item = env('CWS_EXTENSION_ID')
 up = req(f'https://www.googleapis.com/upload/chromewebstore/v1.1/items/{item}',
          open(sys.argv[1], 'rb').read(), auth, 'PUT')
 print('upload:', up.get('uploadState'), up.get('itemError') or '')
+if any(e.get('error_code') == 'ITEM_NOT_UPDATABLE' for e in (up.get('itemError') or [])):
+    # An earlier version is still in review: skip Chrome so the Firefox step and the tag still run.
+    print('::warning::Chrome item is in review; this version was not uploaded to Chrome')
+    sys.exit(0)
 if up.get('uploadState') != 'SUCCESS':
     sys.exit('Chrome upload failed')
 pub = req(f'https://www.googleapis.com/chromewebstore/v1.1/items/{item}/publish', b'', auth, 'POST')
