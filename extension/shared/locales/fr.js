@@ -244,5 +244,8 @@
     'ui.plTitle': 'Cette playlist',
     'ui.off': '(désactivé)',
     'ui.pressKey': 'Appuyez sur une touche…',
+    'ui.theme': 'Thème',
+    'ui.themePortal': 'Portal',
+    'ui.themeGece': 'Violet nuit',
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

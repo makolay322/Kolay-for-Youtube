@@ -244,5 +244,8 @@
     'ui.plTitle': 'Esta lista',
     'ui.off': '(desactivado)',
     'ui.pressKey': 'Pulsa una tecla…',
+    'ui.theme': 'Tema',
+    'ui.themePortal': 'Portal',
+    'ui.themeGece': 'Púrpura noche',
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

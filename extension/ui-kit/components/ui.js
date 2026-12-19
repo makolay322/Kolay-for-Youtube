@@ -12,30 +12,53 @@
       d.className = 'ui-dialog';
       const tid = 'uiD' + Math.random().toString(36).slice(2, 8);
       d.setAttribute('aria-labelledby', tid);
-      d.innerHTML =
-        '<form method="dialog"><div class="ui-dialog__body"><h2 class="ui-dialog__title"></h2><p class="ui-dialog__text"></p></div>' +
-        '<div class="ui-dialog__foot"><button class="ui-btn" value="no" type="submit"></button><button class="ui-btn" value="ok" type="submit"></button></div></form>';
-      d.querySelector('h2').id = tid;
-      d.querySelector('h2').textContent = o.title || 'Emin misin?';
-      const p = d.querySelector('p');
-      if (o.text) p.textContent = o.text; else p.remove();
-      const [no, ok] = d.querySelectorAll('button');
+      const form = document.createElement('form');
+      form.method = 'dialog';
+      const body = document.createElement('div');
+      body.className = 'ui-dialog__body';
+      const h2 = document.createElement('h2');
+      h2.className = 'ui-dialog__title';
+      h2.id = tid;
+      h2.textContent = o.title || 'Emin misin?';
+      body.appendChild(h2);
+      if (o.text) {
+        const p = document.createElement('p');
+        p.className = 'ui-dialog__text';
+        p.textContent = o.text;
+        body.appendChild(p);
+      }
+      const foot = document.createElement('div');
+      foot.className = 'ui-dialog__foot';
+      const no = document.createElement('button');
+      no.className = 'ui-btn';
+      no.value = 'no';
+      no.type = 'submit';
       no.textContent = o.cancel || 'Vazgeç';
+      const ok = document.createElement('button');
+      ok.className = 'ui-btn ' + (o.danger ? 'ui-btn--danger' : 'ui-btn--primary');
+      ok.value = 'ok';
+      ok.type = 'submit';
       ok.textContent = o.ok || 'Tamam';
-      ok.classList.add(o.danger ? 'ui-btn--danger' : 'ui-btn--primary');
+      foot.append(no, ok);
+      form.append(body, foot);
+      d.appendChild(form);
       let inp = null;
       if (o.input) {
         const f = document.createElement('label');
         f.className = 'ui-field';
         f.style.marginTop = 'var(--space-3)';
-        f.innerHTML = '<span class="ui-label"></span><input class="ui-input" autocomplete="off">';
-        f.firstChild.textContent = o.input.label || '';
-        if (!o.input.label) f.firstChild.classList.add('ui-sr');
-        inp = f.lastChild;
+        const sp = document.createElement('span');
+        sp.className = 'ui-label';
+        sp.textContent = o.input.label || '';
+        if (!o.input.label) sp.classList.add('ui-sr');
+        inp = document.createElement('input');
+        inp.className = 'ui-input';
+        inp.autocomplete = 'off';
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); ok.click(); } });   // Enter = Tamam (varsayılan düğme "Vazgeç" olurdu)
         inp.value = o.input.value || '';
         inp.placeholder = o.input.placeholder || '';
-        d.querySelector('.ui-dialog__body').append(f);
+        f.append(sp, inp);
+        body.append(f);
       }
       d.addEventListener('click', (e) => { if (e.target === d) d.close('no'); });   // zemin tıkı
       d.addEventListener('close', () => {

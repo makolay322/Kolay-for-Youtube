@@ -4,6 +4,7 @@
   const YTX = window.YTX;
   const { t, tr } = YTX;
   const REPEAT_KEY = 'repeatCounts';
+  const THEME_KEY = 'ytx_ui_theme', THEMES = ['portal', 'gece'];
   const GEM_LAST = 'ytxGeminiLast', GEM_HEALTH = 'ytxGeminiHealth', GEM_HIST = 'ytxGeminiHistory';
   let settings = Object.assign({}, YTX.DEFAULTS);
   let rows = {}; // key -> { item, el }
@@ -180,16 +181,22 @@
     YTX.applyStatic();
     search.setAttribute('aria-label', search.placeholder);
     langSel.setAttribute('aria-label', tr.label(YTX.ITEMS.ui_lang));
+    const themeSel = $('#theme');
+    if (themeSel) themeSel.setAttribute('aria-label', themeSel.title);
     langSel.value = settings.ui_lang;
     langSel.options[0].textContent = tr.option(YTX.ITEMS.ui_lang, YTX.ITEMS.ui_lang.options[0]);
     build();
   }
 
   // Export / import / reset
-  $('#export').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(settings, null, 2)], { type: 'application/json' });
-    const a = h('a', { href: URL.createObjectURL(blob), download: 'kolay-youtube-settings.json' });
+  $('#export').addEventListener('click', async () => {
+    const theme = (await chrome.storage.local.get(THEME_KEY))[THEME_KEY];
+    const data = Object.assign({}, settings, { [THEME_KEY]: THEMES.includes(theme) ? theme : 'portal' });
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = h('a', { href: url, download: 'kolay-youtube-settings.json' });
     document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   $('#import').addEventListener('click', () => $('#file').click());
   $('#file').addEventListener('change', async (e) => {
@@ -200,13 +207,16 @@
       const clean = {};
       for (const k of Object.keys(YTX.DEFAULTS)) if (k in obj && typeof obj[k] === typeof YTX.DEFAULTS[k]) clean[k] = obj[k];
       await YTX.replaceSettings(clean);
+      const hasTheme = THEMES.includes(obj[THEME_KEY]);
+      if (hasTheme) await chrome.storage.local.set({ [THEME_KEY]: obj[THEME_KEY] });
       settings = await YTX.loadSettings(); applyLang();
-      toast(t('ui.imported', '{n} settings imported.', { n: Object.keys(clean).length }));
+      toast(t('ui.imported', '{n} settings imported.', { n: Object.keys(clean).length + (hasTheme ? 1 : 0) }));
     } catch (err) { toast(t('ui.badFile', 'Invalid settings file.')); }
   });
   $('#reset').addEventListener('click', async () => {
     if (!(await ask(t('ui.confirmAll', 'Reset all settings to defaults?')))) return;
     await YTX.replaceSettings({});
+    await chrome.storage.local.remove(THEME_KEY);
     settings = await YTX.loadSettings(); applyLang(); toast(t('ui.allReset', 'Settings reset.'));
   });
 

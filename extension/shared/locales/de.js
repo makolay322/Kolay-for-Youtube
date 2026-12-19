@@ -244,5 +244,8 @@
     'ui.plTitle': 'Diese Playlist',
     'ui.off': '(aus)',
     'ui.pressKey': 'Taste drücken …',
+    'ui.theme': 'Design',
+    'ui.themePortal': 'Portal',
+    'ui.themeGece': 'Nachtviolett',
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

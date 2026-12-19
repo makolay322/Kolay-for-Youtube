@@ -16,7 +16,8 @@
   const $ = (sel, root) => (root || document).querySelector(sel);
   const player = () => document.getElementById('movie_player');
   const video = () => $('#movie_player video.html5-main-video') || $('#movie_player video') || $('video');
-  const onWatch = () => location.pathname === '/watch' || location.pathname.startsWith('/shorts');
+  const isWatchPage = () => location.pathname === '/watch';
+  const onWatch = () => isWatchPage() || location.pathname.startsWith('/shorts');
 
   const bridge = YTX.bridge;
   const saveState = () => { try { chrome.storage.local.set({ [STATE_KEY]: state }); } catch (e) { /* extension was reloaded */ } };
@@ -46,7 +47,19 @@
     }
   }
 
-  let loopSet = false;
+  function syncLoop(v) {
+    v = v || video();
+    if (!v || !isWatchPage()) return;
+    if (YTX.s.e_autoLoop) {
+      v.loop = true;
+      v.dataset.ytxLoop = '1';
+    } else if (v.dataset.ytxLoop) {
+      delete v.dataset.ytxLoop;
+      v.loop = false;
+    }
+  }
+
+  const blockAutoplay = (s) => !!(s.e_noAutoplay && !(s.e_noAutoplayList && /[?&]list=/.test(location.search)));
 
   // ---------- Per-video defaults ----------
   function applyDefaults() {
@@ -57,11 +70,17 @@
     applyQuality();
     if (s.e_captions === 'never') bridge('setCaptions', 'never');
     else if (s.e_captions === 'on') applyCaptions(s.e_captionLang.trim());
-    if (s.e_autoLoop) { v.loop = true; loopSet = true; }
+    syncLoop(v);
     if (s.e_noAutonext) autoNextOff();
-    if (s.e_noAutoplay && !(s.e_noAutoplayList && /[?&]list=/.test(location.search))) {
-      // Pause as soon as a new video loads; leave it alone if the user steps in (click/key)
-      [50, 500].forEach((ms) => setTimeout(() => { if (!v.paused && !v.dataset.ytxUserPlayed) v.pause(); }, ms));
+    if (blockAutoplay(s) && !v.dataset.ytxUserPlayed) {
+      // Pause as soon as a new video loads; leave it alone if the user steps in (player click / play key)
+      const my = life;
+      v.dataset.ytxPausePending = '1';
+      [50, 500, 1500].forEach((ms) => setTimeout(() => {
+        if (my !== life) return;
+        if (!v.paused && !v.dataset.ytxUserPlayed && v.dataset.ytxPausePending && blockAutoplay(YTX.s)) v.pause();
+      }, ms));
+      setTimeout(() => { if (my === life) delete v.dataset.ytxPausePending; }, 5000);
     }
     if (s.e_autoTheater) setTheater(true);
     if (s.e_expandDesc) expandDescription();
@@ -125,10 +144,26 @@
     if (!(v instanceof HTMLVideoElement) || !v.classList.contains('html5-main-video')) return;
     if (e.type === 'loadedmetadata') {
       const key = location.href + '|' + (v.currentSrc || '').slice(-24);
-      if (key !== lastVideoKey) { lastVideoKey = key; delete v.dataset.ytxUserPlayed; applyDefaults(); }
-    } else if (e.type === 'play' && YTX.s.e_pauseOthers && bcast) bcast.postMessage({ t: 'play', id: tabId });
+      if (key !== lastVideoKey) { lastVideoKey = key; delete v.dataset.ytxUserPlayed; delete v.dataset.ytxPausePending; applyDefaults(); }
+    } else if (e.type === 'play') {
+      if (v.dataset.ytxPausePending && !v.dataset.ytxUserPlayed && blockAutoplay(YTX.s)) { v.pause(); return; }
+      if (YTX.s.e_pauseOthers && bcast) bcast.postMessage({ t: 'play', id: tabId });
+    }
   }
-  const onUserGesture = () => { const v = video(); if (v) v.dataset.ytxUserPlayed = '1'; };
+  function onUserGesture(e) {
+    if (e.type === 'pointerdown') {
+      const p = player();
+      if (!p || !e.target || !p.contains(e.target)) return;
+    } else if (e.type === 'keydown') {
+      const t = e.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const key = e.key ? e.key.toLowerCase() : '';
+      if (e.code !== 'Space' && key !== ' ' && e.code !== 'KeyK' && key !== 'k') return;
+    }
+    const v = video();
+    if (v) { v.dataset.ytxUserPlayed = '1'; delete v.dataset.ytxPausePending; }
+  }
   function onVisibility() {
     const s = YTX.s, v = video();
     if (!v || !s.e_pauseHidden) return;
@@ -171,12 +206,14 @@
       YTX.offNav(onNav);
       clearVars();
       const v = video();
-      if (v) v.loop = false;
+      if (v) {
+        delete v.dataset.ytxPausePending;
+        if (v.dataset.ytxLoop) { delete v.dataset.ytxLoop; v.loop = false; }
+      }
     },
     update() {
       applyVars();
-      // Loop switched off in settings: undo only what we turned on, not a loop the user set themselves
-      if (!YTX.s.e_autoLoop && loopSet) { loopSet = false; const v = video(); if (v) v.loop = false; }
+      syncLoop();
     },
   });
 })();

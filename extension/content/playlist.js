@@ -94,7 +94,7 @@
       if (gone) break;
     }
     if (!gone) lastReason = 'clicked but menu did not close: ' + entry.textContent.replace(/\s+/g, ' ').trim() +
-      ' [hedef: ' + targets.map((t) => t.tagName.toLowerCase()).join(',') + ']';
+      ' [target: ' + targets.map((t) => t.tagName.toLowerCase()).join(',') + ']';
     else item.dataset.ytxpDone = '1';
     return !!gone;
   }

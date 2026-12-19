@@ -244,5 +244,8 @@
     'ui.plTitle': 'Esta playlist',
     'ui.off': '(desativado)',
     'ui.pressKey': 'Pressione uma tecla…',
+    'ui.theme': 'Tema',
+    'ui.themePortal': 'Portal',
+    'ui.themeGece': 'Roxo noturno',
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

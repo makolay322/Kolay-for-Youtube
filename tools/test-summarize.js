@@ -24,19 +24,21 @@ win.chrome = {
 const opened = [];
 function el(tag) {
   const e = {
-    tagName: tag.toUpperCase(), children: [], style: {}, dataset: {}, listeners: {}, text: '',
+    tagName: tag.toUpperCase(), children: [], style: {}, dataset: {}, listeners: {}, text: '', disabled: false,
     get textContent() { return this.text; }, set textContent(v) { this.text = v; this.children = []; }, // like the DOM: clears the children
     classList: { set: new Set(), add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, toggle(c, on) { if (on) this.set.add(c); else this.set.delete(c); }, contains(c) { return this.set.has(c); } },
-    appendChild(c) { this.children.push(c); return c; }, append(...c) { this.children.push(...c); }, remove() {},
+    appendChild(c) { this.children.push(c); return c; }, append(...c) { this.children.push(...c); },
+    remove() { const i = win.document.body.children.indexOf(this); if (i >= 0) win.document.body.children.splice(i, 1); },
     addEventListener(n, fn) { this.listeners[n] = fn; }, setAttribute() {}, getAttribute() { return null; },
-    click() { if (this.tagName === 'A') opened.push(this.href); else if (this.listeners.click) this.listeners.click({ preventDefault() {}, stopPropagation() {} }); },
+    click() { if (this.disabled) return; if (this.tagName === 'A') opened.push(this.href); else if (this.listeners.click) this.listeners.click({ preventDefault() {}, stopPropagation() {} }); },
   };
   return e;
 }
+let domQuery = () => null, domQueryAll = () => [];
 win.document = {
   body: el('body'), documentElement: el('html'), title: 'Video - YouTube',
   createElement: el, createElementNS: (ns, t) => el(t),
-  querySelector: () => null, querySelectorAll: () => [],
+  querySelector: (s) => domQuery(s), querySelectorAll: (s) => domQueryAll(s),
   execCommand: () => false,
 };
 win.location = { pathname: '/watch', search: '?v=AAAAAAAAAAA', hash: '' };
@@ -51,25 +53,33 @@ const toastButton = () => { const t = win.document.body.children.find((c) => c.c
 // answers[stage] for the player endpoint: { status, tracks: [{ languageCode, kind, baseUrl }], live } | 'http403' | 'neterr' | 'hang'
 // timed[baseUrl]: XML string | 'hang'
 let answers = {}, timed = {}, pageAnswer = null, playerInfo = null, delayMs = 0;
+let fetchedUrls = [], activeFetches = 0, maxActiveFetches = 0;
 const CLIENT_OF = { ANDROID: 'android', IOS: 'ios', TVHTML5: 'tv' };
 const hang = (opts) => new Promise((res, rej) => { if (opts && opts.signal) opts.signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))); });
 win.fetch = async (url, opts) => {
-  if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
-  if (String(url).includes('/youtubei/v1/player')) {
-    const name = CLIENT_OF[JSON.parse(opts.body).context.client.clientName];
-    const a = answers[name] || { status: 'OK', tracks: [] };
-    if (a === 'http403') return new Response('{}', { status: 403 });
-    if (a === 'neterr') throw new TypeError('Failed to fetch');
-    if (a === 'hang') return hang(opts);
-    return new Response(JSON.stringify({
-      playabilityStatus: { status: a.status },
-      videoDetails: { videoId: 'AAAAAAAAAAA', isLive: !!a.live, isLiveContent: !!(a.live || a.ended) },
-      captions: a.tracks.length ? { playerCaptionsTracklistRenderer: { captionTracks: a.tracks } } : undefined,
-    }), { status: 200 });
+  fetchedUrls.push(String(url));
+  activeFetches++; if (activeFetches > maxActiveFetches) maxActiveFetches = activeFetches;
+  try {
+    if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+    if (String(url).includes('/youtubei/v1/player')) {
+      const body = JSON.parse(opts.body);
+      const name = CLIENT_OF[body.context.client.clientName];
+      const a = (answers[body.videoId] && answers[body.videoId][name]) || answers[name] || { status: 'OK', tracks: [] };
+      if (a === 'http403') return new Response('{}', { status: 403 });
+      if (a === 'neterr') throw new TypeError('Failed to fetch');
+      if (a === 'hang') return hang(opts);
+      return new Response(JSON.stringify({
+        playabilityStatus: { status: a.status },
+        videoDetails: { videoId: body.videoId, isLive: !!a.live, isLiveContent: !!(a.live || a.ended) },
+        captions: a.tracks.length ? { playerCaptionsTracklistRenderer: { captionTracks: a.tracks } } : undefined,
+      }), { status: 200 });
+    }
+    const x = timed[url];
+    if (x === 'hang') return hang(opts);
+    return new Response(x || '', { status: 200 });
+  } finally {
+    activeFetches--;
   }
-  const x = timed[url];
-  if (x === 'hang') return hang(opts);
-  return new Response(x || '', { status: 200 });
 };
 const XML = (words) => '<transcript>' + words.map((w, i) => `<text start="${i * 20}" dur="2">${w}</text>`).join('') + '</transcript>';
 const track = (lang, url, kind) => ({ languageCode: lang, baseUrl: url, kind });
@@ -96,6 +106,11 @@ const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 function reset() {
   answers = {}; timed = {}; pageAnswer = null; playerInfo = null; delayMs = 0; clip = null; opened.length = 0;
+  fetchedUrls = []; activeFetches = 0; maxActiveFetches = 0;
+  domQuery = () => null; domQueryAll = () => [];
+  win.location.pathname = '/watch'; win.location.search = '?v=AAAAAAAAAAA';
+  H.clearAll();
+  H.T.req = 60; H.T.total = 400; H.T.dom = 20; H.T.gesture = 30; H.T.dbl = 50; H.T.maxChars = 1500000; H.T.batchConcurrency = 3;
   for (const k of Object.keys(store)) delete store[k];
 }
 async function code(p) { try { await p; return 'ok'; } catch (e) { return e.code; } }
@@ -104,13 +119,49 @@ const fetchT = (signal) => H.fetchTranscript('AAAAAAAAAAA', false, signal);
 test('uses the shared YTX.bridge (no private message listener)', () => {
   assert(!/addEventListener\('message'/.test(src), 'summarize.js still has its own postMessage bridge');
 });
-test('page captions empty (PO token) -> android client gives the transcript', async () => {
-  pageAnswer = { status: 'OK', live: false, captionTracks: [track('en', 'page-url')], audioTracks: [] };
+test('page captions without pot= are skipped without HTTP request -> android client gives the transcript', async () => {
+  pageAnswer = { status: 'OK', live: false, captionTracks: [track('en', 'https://www.youtube.com/api/timedtext?v=AAA')], audioTracks: [] };
   answers.android = { status: 'OK', tracks: [track('en', 'and-url', 'asr')] };
   timed['and-url'] = XML(['hello', 'world']);
   const r = await fetchT();
   assert.strictEqual(r.via, 'android'); assert.strictEqual(r.text, 'hello world');
-  assert.deepStrictEqual(r.trail, ['page:timedtext_empty']);
+  assert.deepStrictEqual(r.trail, ['page:no_pot']);
+  assert(!fetchedUrls.some((u) => u.includes('/api/timedtext')), 'should not fetch page URL without pot=');
+});
+test('page captions with pot= are fetched directly', async () => {
+  const url = 'https://www.youtube.com/api/timedtext?v=AAA&pot=tok123';
+  pageAnswer = { status: 'OK', live: false, captionTracks: [track('en', url)], audioTracks: [] };
+  timed[url] = XML(['from', 'page']);
+  const r = await fetchT();
+  assert.strictEqual(r.via, 'page'); assert.strictEqual(r.text, 'from page');
+});
+test('smoke-transcript.py CLIENT stays in sync with summarize.js CLIENTS[0]', () => {
+  const smoke = fs.readFileSync(path.join(__dirname, 'smoke-transcript.py'), 'utf8');
+  const m = /CLIENT\s*=\s*(\{[^}]+\})/.exec(smoke);
+  assert(m, 'CLIENT not found in smoke-transcript.py');
+  const smokeClient = JSON.parse(m[1]);
+  const androidClient = H.CLIENTS[0][1];
+  assert.deepStrictEqual(smokeClient, androidClient);
+  assert(smoke.includes('/' + androidClient.clientVersion + ' '), 'smoke-transcript.py UA version out of sync');
+});
+test('domCues expands collapsed description before opening transcript panel', async () => {
+  let expanded = false, openedPanel = false;
+  const expandBtn = { click() { expanded = true; } };
+  const transcriptBtn = { click() { openedPanel = true; } };
+  const seg = {
+    querySelector: (s) => (s.includes('Timestamp') ? { textContent: '0:05' } : { textContent: 'from dom' }),
+    closest: () => null,
+  };
+  domQuery = (sel) => {
+    if (sel.includes('transcript-section-renderer')) return expanded ? transcriptBtn : null;
+    if (sel.includes('#expand')) return expandBtn;
+    return null;
+  };
+  domQueryAll = (sel) => (sel.includes('transcript-segment') && openedPanel ? [seg] : []);
+  const cues = await H.domCues('AAAAAAAAAAA');
+  assert(expanded, 'should click #expand');
+  assert(openedPanel, 'should click transcript button after expanding');
+  assert.deepStrictEqual(cues, [{ t: 5, s: 'from dom' }]);
 });
 test('no captions anywhere, TV asks for sign-in (bot check) -> "none", not "login"', async () => {
   pageAnswer = { status: 'OK', live: false, captionTracks: [], audioTracks: [] };
@@ -221,6 +272,58 @@ test('Gemini mode, quick failure: no Gemini tab is opened', async () => {
   assert.strictEqual(opened.length, 0);
   assert.strictEqual(toastText(), 'This video has no transcript.');
   assert(!toastButton(), 'no retry for "no transcript"');
+});
+test('batch mode: bar shows clickable Cancel while busy and cancellation sends error to Gemini', async () => {
+  answers = { android: 'hang', ios: 'hang', tv: 'hang' };
+  H.T.req = 5000; H.T.total = 5000;
+  H.toggleSelect('AAAAAAAAAAA', { id: 'AAAAAAAAAAA', title: 'V1' });
+  H.toggleSelect('BBBBBBBBBBB', { id: 'BBBBBBBBBBB', title: 'V2' });
+  const p = H.runBatch();
+  await new Promise((r) => setTimeout(r, 20));
+  const bar = H.getBar();
+  assert(bar && bar.classList.contains('ytx-busy'), 'bar should be busy');
+  const [, go, cancelBtn] = bar.children;
+  assert.strictEqual(go.disabled, true, 'start button should be disabled');
+  assert.strictEqual(cancelBtn.disabled, false, 'cancel button must remain enabled');
+  assert.strictEqual(cancelBtn.textContent, 'Cancel');
+  cancelBtn.click();
+  await p;
+  const tok = opened[0].split('=')[1];
+  assert.strictEqual(store['ytxGemini:' + tok].state, 'error');
+  assert.strictEqual(store['ytxGemini:' + tok].code, 'cancelled');
+  assert.strictEqual(store.ytxGeminiLast, undefined, 'cancellation should not record failure');
+  assert(/^Cancelled\./.test(toastText()), toastText());
+  assert.strictEqual(H.getBar().classList.contains('ytx-busy'), false);
+});
+test('batch mode: clearAll cancels active batch', async () => {
+  answers = { android: 'hang', ios: 'hang', tv: 'hang' };
+  H.T.req = 5000; H.T.total = 5000;
+  H.toggleSelect('AAAAAAAAAAA', { id: 'AAAAAAAAAAA', title: 'V1' });
+  const p = H.runBatch();
+  await new Promise((r) => setTimeout(r, 20));
+  H.clearAll();
+  assert.strictEqual(H.getBar(), null, 'clearAll should remove bar immediately');
+  await p;
+  const tok = opened[0].split('=')[1];
+  assert.strictEqual(store['ytxGemini:' + tok].code, 'cancelled');
+});
+test('batch mode: concurrency is capped at 3 and combined transcript is capped at maxChars', async () => {
+  delayMs = 25;
+  H.T.maxChars = 220;
+  const ids = ['V1111111111', 'V2222222222', 'V3333333333', 'V4444444444', 'V5555555555', 'V6666666666'];
+  for (const id of ids) {
+    answers[id] = { android: { status: 'OK', tracks: [track('en', 'u-' + id)] } };
+    timed['u-' + id] = XML(['word'.repeat(30)]);
+    H.toggleSelect(id, { id, title: id });
+  }
+  await H.runBatch();
+  assert(maxActiveFetches <= 3, 'expected max concurrency <= 3, got ' + maxActiveFetches);
+  const tok = opened[0].split('=')[1];
+  const rec = store['ytxGemini:' + tok];
+  assert.strictEqual(rec.state, 'ready');
+  assert.strictEqual(rec.kind, 'batch');
+  assert(rec.transcript.length <= 220, 'transcript exceeded maxChars: ' + rec.transcript.length);
+  assert(rec.transcript.includes('=== VIDEO 1 ==='), 'missing video 1 header');
 });
 
 (async () => {

@@ -47,26 +47,40 @@
   }
 
   // To avoid overwriting other tabs' writes, re-reads the store when saving and applies the deltas.
-  async function flush() {
-    saveTimer = null;
-    if (!pending.size) return;
-    const r = await chrome.storage.local.get(STORE);
-    const stored = r[STORE] || {};
-    const now = Date.now(), s = YTX.s;
-    for (const [id, delta] of pending) {
-      const rec = stored[id] || { c: 0, t: 0 };
-      rec.c += delta; rec.t = now; stored[id] = rec;
-    }
-    pending.clear();
-    const maxAge = s.r_ageDays * 86400000;
-    let ids = Object.keys(stored);
-    for (const id of ids) if (now - stored[id].t > maxAge) delete stored[id];
-    ids = Object.keys(stored);
-    if (ids.length > s.r_maxEntries) {
-      ids.sort((x, y) => stored[x].t - stored[y].t).slice(0, ids.length - s.r_maxEntries).forEach((id) => delete stored[id]);
-    }
-    counts = stored;
-    await chrome.storage.local.set({ [STORE]: stored });
+  let flushPromise = null, flushAgain = false;
+  function flush() {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    if (flushPromise) { flushAgain = true; return flushPromise; }
+    if (!pending.size) return Promise.resolve();
+    flushPromise = (async () => {
+      try {
+        do {
+          flushAgain = false;
+          if (!pending.size) break;
+          const batch = new Map(pending);
+          pending.clear();
+          const r = await chrome.storage.local.get(STORE);
+          const stored = r[STORE] || {};
+          const now = Date.now(), s = YTX.s;
+          for (const [id, delta] of batch) {
+            const rec = stored[id] || { c: 0, t: 0 };
+            rec.c += delta; rec.t = now; stored[id] = rec;
+          }
+          const maxAge = s.r_ageDays * 86400000;
+          let ids = Object.keys(stored);
+          for (const id of ids) if (now - stored[id].t > maxAge) delete stored[id];
+          ids = Object.keys(stored);
+          if (ids.length > s.r_maxEntries) {
+            ids.sort((x, y) => stored[x].t - stored[y].t).slice(0, ids.length - s.r_maxEntries).forEach((id) => delete stored[id]);
+          }
+          counts = stored;
+          await chrome.storage.local.set({ [STORE]: stored });
+        } while (flushAgain || pending.size);
+      } finally {
+        flushPromise = null;
+      }
+    })();
+    return flushPromise;
   }
   const scheduleSave = () => { if (!saveTimer) saveTimer = setTimeout(flush, 1000); };
 
@@ -128,6 +142,8 @@
     YTX.requestScan();
   };
 
+  if (YTX.__test) Object.assign(YTX.__test, { flush, pending }); // tools/test-repeat.js
+
   YTX.register({
     id: 'repeat',
     async start() {
@@ -145,6 +161,7 @@
     stop() {
       life++;
       loaded = false;
+      if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
       YTX.offMutate(scan); YTX.offNav(onNav);
       window.removeEventListener('pagehide', onPageHide);
       chrome.storage.onChanged.removeListener(onStorage);

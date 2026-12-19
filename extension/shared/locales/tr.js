@@ -244,5 +244,8 @@
     'ui.plTitle': 'Bu oynatma listesi',
     'ui.off': '(kapalı)',
     'ui.pressKey': 'Bir tuşa bas…',
+    'ui.theme': 'Tema',
+    'ui.themePortal': 'Portal',
+    'ui.themeGece': 'Gece moru',
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

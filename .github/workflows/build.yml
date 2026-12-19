@@ -23,6 +23,14 @@ jobs:
         run: node tools/test-dub.js
       - name: Unit test (Gemini summary)
         run: node tools/test-summarize.js
+      - name: Unit test (Gemini delivery)
+        run: node tools/test-gemini.js
+      - name: Unit test (enhancer)
+        run: node tools/test-enhancer.js
+      - name: Unit test (repeat hider)
+        run: node tools/test-repeat.js
+      - name: Unit test (speed OSD)
+        run: node tools/test-speed.js
       - name: Unit test (hiding patterns)
         run: node tools/test-clutter.js
       - name: Build store packages

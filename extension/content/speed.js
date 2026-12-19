@@ -41,7 +41,9 @@
       osdEl.setAttribute('style', 'position:fixed;z-index:2147483647;pointer-events:none;background:rgba(34,29,25,.88);color:#f3ede7;' +
         'padding:8px 12px;border-radius:10px;font:600 16px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;transition:opacity 180ms cubic-bezier(.23,1,.32,1);opacity:0');
     }
-    const host = document.fullscreenElement || document.body;
+    const fs = document.fullscreenElement;
+    const host = (fs && fs.tagName !== 'VIDEO' ? fs : null) || document.body || document.documentElement;
+    if (!host) return;
     if (osdEl.parentElement !== host) host.appendChild(osdEl);
     const r = v.getBoundingClientRect();
     osdEl.style.left = Math.max(8, r.left + 12) + 'px';

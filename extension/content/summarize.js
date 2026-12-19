@@ -224,7 +224,7 @@
   // Time limits: one request, and the whole fetch (all sources). The test (tools/test-summarize.js) shortens them.
   // gesture: open the Gemini tab after the fetch only if it is quick (the click gesture expires after ~5 s)
   // dbl: a second click this soon after the first is a double click, not a cancel
-  const T = { req: 10000, total: 30000, dom: 6000, gesture: 2500, dbl: 600 };
+  const T = { req: 10000, total: 30000, dom: 6000, gesture: 2500, dbl: 600, maxChars: MAX_CHARS, batchConcurrency: 3 };
   // run(): signal.reason is 'cancel' (the user) or 'timeout' (the whole fetch took too long)
   const abortErr = (signal) => err(signal && signal.reason === 'timeout' ? 'timeout' : 'cancelled');
   function fetchOnce(url, opts, signal) {
@@ -281,8 +281,19 @@
     const segs = () => document.querySelectorAll(SEGMENTS);
     let opened = false;
     if (!segs().length) {
-      const btn = document.querySelector('ytd-video-description-transcript-section-renderer button, ytd-video-description-transcript-section-renderer yt-button-shape button');
-      if (!btn) return null;
+      const findBtn = () => document.querySelector('ytd-video-description-transcript-section-renderer button, ytd-video-description-transcript-section-renderer yt-button-shape button');
+      let btn = findBtn();
+      if (!btn) {
+        const exp = document.querySelector('tp-yt-paper-button#expand, #description-inline-expander #expand, ytd-text-inline-expander #expand');
+        if (exp) {
+          exp.click();
+          btn = await YTX.waitFor(findBtn, Math.min(2000, T.dom), { get cancelled() { return !!(signal && signal.aborted); } });
+        }
+      }
+      if (!btn) {
+        if (signal && signal.aborted) throw abortErr(signal);
+        return null;
+      }
       btn.click(); opened = true;
     }
     const found = await YTX.waitFor(() => (segs().length ? segs() : null), T.dom, { get cancelled() { return !!(signal && signal.aborted); } });
@@ -347,9 +358,13 @@
         if (!pr.captionTracks.length) { trail.push(name + ':no_captions'); continue; }
         seen.tracks = true;
         const track = pickTrack(pr);
+        if (name === 'page' && !/[?&]pot=/.test((track && track.baseUrl) || '')) {
+          trail.push('page:no_pot');
+          continue;
+        }
         const cues = await cuesFromTrack(track, got.credentials, signal);
         if (!cues.length) { trail.push(name + ':timedtext_empty'); if (name !== 'page') seen.clientEmpty = true; continue; }
-        return { text: cuesToText(cues, withTime).slice(0, MAX_CHARS), lang: track.languageCode || '', via: name, trail };
+        return { text: cuesToText(cues, withTime).slice(0, T.maxChars), lang: track.languageCode || '', via: name, trail };
       } catch (e) {
         if (signal && signal.aborted) throw Object.assign(abortErr(signal), { trail });
         lastErr = e; seen[e.code] = true; trail.push(name + ':' + (e.code || 'error')); warn(name, e);
@@ -357,7 +372,7 @@
     }
     try {
       const cues = await domCues(id, signal);
-      if (cues) return { text: cuesToText(cues, withTime).slice(0, MAX_CHARS), lang: '', via: 'dom', trail };
+      if (cues) return { text: cuesToText(cues, withTime).slice(0, T.maxChars), lang: '', via: 'dom', trail };
       trail.push('dom:none');
     } catch (e) {
       if (signal && signal.aborted) throw Object.assign(abortErr(signal), { trail });
@@ -591,9 +606,10 @@
   // ---------- Several videos ----------
   const sel = new Map(); // id -> info
   let bar = null;
+  let batchCtrl = null;
   function renderBar() {
     document.querySelectorAll('[' + TILE_ATTR + ']').forEach((t) => t.classList.toggle('ytx-gem-sel', sel.has(t.getAttribute(TILE_ATTR))));
-    if (!sel.size) { if (bar) { bar.remove(); bar = null; } return; }
+    if (!sel.size && !batchCtrl) { if (bar) { bar.remove(); bar = null; } return; }
     if (!bar) {
       bar = document.createElement('div');
       bar.className = 'ytx-gem-bar';
@@ -602,15 +618,21 @@
       const go = document.createElement('button'); go.type = 'button'; go.className = 'ytx-go';
       const clr = document.createElement('button'); clr.type = 'button';
       go.addEventListener('click', () => runBatch());
-      clr.addEventListener('click', () => { sel.clear(); renderBar(); });
+      clr.addEventListener('click', () => {
+        if (batchCtrl) { batchCtrl.abort('cancel'); return; }
+        sel.clear(); renderBar();
+      });
       bar.append(label, go, clr);
       document.body.appendChild(bar);
     }
     const [label, go, clr] = bar.children;
-    label.textContent = fmt(str().bar, { n: sel.size });
+    const busy = !!batchCtrl;
+    bar.classList.toggle('ytx-busy', busy);
+    label.textContent = busy ? str().busy : fmt(str().bar, { n: sel.size });
     bar.setAttribute('aria-label', label.textContent);
     go.textContent = str().barGo;
-    clr.textContent = str().barClear;
+    go.disabled = busy;
+    clr.textContent = busy ? str().cancel : str().barClear;
   }
   function toggleSelect(id, info) {
     if (sel.has(id)) sel.delete(id);
@@ -618,43 +640,70 @@
     else sel.set(id, info);
     renderBar();
   }
+  async function mapLimit(list, limit, signal, fn) {
+    const out = new Array(list.length);
+    let next = 0;
+    async function worker() {
+      while (next < list.length) {
+        if (signal && signal.aborted) break;
+        const i = next++;
+        out[i] = await fn(list[i], i);
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
+    return out;
+  }
+  function joinBatchTranscripts(good, maxChars) {
+    const headers = good.map((it, i) => `=== VIDEO ${i + 1} === ${it.info.title || it.id} (${link(it.id)}) ===\n`);
+    const overhead = headers.reduce((sum, h) => sum + h.length, 0) + Math.max(0, good.length - 1) * 2;
+    const totalRaw = good.reduce((sum, it) => sum + it.tr.text.length, 0);
+    if (overhead + totalRaw <= maxChars) {
+      return good.map((it, i) => headers[i] + it.tr.text).join('\n\n');
+    }
+    const perVideo = Math.max(0, Math.floor((maxChars - overhead) / good.length));
+    return good.map((it, i) => headers[i] + it.tr.text.slice(0, perVideo)).join('\n\n').slice(0, maxChars);
+  }
   async function runBatch() {
     if (!sel.size || busyIds.has('batch')) return;
     busyIds.add('batch');
     const items = [...sel].map(([id, info]) => ({ id, info }));
     const token = rand();
     const ctrl = new AbortController();
+    batchCtrl = ctrl;
     const deadline = setTimeout(() => ctrl.abort('timeout'), T.total);
-    if (bar) bar.classList.add('ytx-busy');
+    renderBar();
     let opened = false;
     try {
       await track(token);
       openGemini(token); opened = true;
       await put(token, { state: 'loading' });
-      const results = await Promise.all(items.map((it) => settle(fetchTranscript(it.id, false, ctrl.signal))));
-      const good = items.map((it, i) => Object.assign({}, it, { tr: results[i].ok })).filter((it) => it.tr);
+      const results = await mapLimit(items, T.batchConcurrency, ctrl.signal, (it) => settle(fetchTranscript(it.id, false, ctrl.signal)));
+      if (ctrl.signal.aborted) throw abortErr(ctrl.signal);
+      const good = items.map((it, i) => Object.assign({}, it, { tr: results[i] && results[i].ok })).filter((it) => it.tr);
       const skipped = items.length - good.length;
       if (!good.length) {
-        const e = results[0].err || err('fail');
-        await put(token, { state: 'error', code: e.code || 'fail', message: messageFor(e) });
-        await recordFailure(items[0].id, e, e.trail);
-        toast(messageFor(e));
+        const firstErr = (results.find((r) => r && r.err) || {}).err || err('fail');
+        await put(token, { state: 'error', code: firstErr.code || 'fail', message: messageFor(firstErr) });
+        await recordFailure(items[0].id, firstErr, firstErr.trail);
+        toast(messageFor(firstErr));
         return;
       }
-      const text = good.map((it, i) => `=== VIDEO ${i + 1} === ${it.info.title || it.id} (${link(it.id)}) ===\n${it.tr.text}`).join('\n\n');
+      const text = joinBatchTranscripts(good, T.maxChars);
       await put(token, { state: 'ready', kind: 'batch', prompt: buildBatchPrompt(good), transcript: text, fileName: 'transcripts-' + good.length + '-videos.txt', autoSend: !!YTX.s.g_autoSend });
       if (skipped) toast(fmt(str().partial, { n: skipped }));
       await addHistory({ id: good[0].id, title: good.map((g) => g.info.title).join(' + ').slice(0, 120), ts: Date.now(), state: 'ok', mode: 'batch' });
-      sel.clear(); renderBar();
+      sel.clear();
     } catch (e) {
+      const code = (e && e.code) || 'fail';
       warn('batch', e);
-      if (opened) await put(token, { state: 'error', code: (e && e.code) || 'fail', message: messageFor(e) });
+      if (opened) await put(token, { state: 'error', code, message: messageFor(e) });
       toast(messageFor(e));
-      await recordFailure(items[0].id, e, e && e.trail);
+      if (code !== 'cancelled') await recordFailure(items[0].id, e, e && e.trail);
     } finally {
       clearTimeout(deadline);
       busyIds.delete('batch');
-      if (bar) bar.classList.remove('ytx-busy');
+      if (batchCtrl === ctrl) batchCtrl = null;
+      renderBar();
     }
   }
 
@@ -796,10 +845,11 @@
     document.querySelectorAll('.ytx-gem-btn').forEach((b) => b.remove());
     document.querySelectorAll('[' + TILE_ATTR + ']').forEach((el) => { el.removeAttribute(TILE_ATTR); el.classList.remove('ytx-gem-sel'); });
     runs.forEach((c) => c.abort('cancel'));
+    if (batchCtrl) { const bc = batchCtrl; batchCtrl = null; bc.abort('cancel'); }
     sel.clear(); renderBar(); hideToast();
   }
 
-  if (YTX.__test) Object.assign(YTX.__test, { T, fetchTranscript, classify, run, watchInfo }); // tools/test-summarize.js
+  if (YTX.__test) Object.assign(YTX.__test, { T, CLIENTS, fetchTranscript, domCues, classify, run, watchInfo, toggleSelect, runBatch, clearAll, getBar: () => bar }); // tools/test-summarize.js
 
   YTX.register({
     id: 'gemini',

@@ -2,7 +2,12 @@
 (() => {
   const KEY = 'ytx_ui_theme', THEMES = ['portal', 'gece'];
   const root = document.documentElement;
-  const apply = v => { root.dataset.uiTheme = THEMES.includes(v) ? v : 'portal'; };
+  const apply = v => {
+    const t = THEMES.includes(v) ? v : 'portal';
+    root.dataset.uiTheme = t;
+    const sel = document.getElementById('theme');
+    if (sel) sel.value = t;
+  };
   const area = chrome.storage.local;
   area.get(KEY).then(r => apply(r[KEY]));
   chrome.storage.onChanged.addListener((ch, a) => { if (a === 'local' && ch[KEY]) apply(ch[KEY].newValue); });

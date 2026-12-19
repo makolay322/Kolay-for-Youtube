@@ -244,5 +244,8 @@
     'ui.plTitle': 'Этот плейлист',
     'ui.off': '(выкл.)',
     'ui.pressKey': 'Нажмите клавишу…',
+    'ui.theme': 'Тема',
+    'ui.themePortal': 'Портал',
+    'ui.themeGece': 'Ночной фиолетовый',
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

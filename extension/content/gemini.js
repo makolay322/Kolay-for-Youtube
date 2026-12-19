@@ -10,6 +10,10 @@
   const HEALTH_KEY = 'ytxGeminiHealth';
   const FRESH_MS = 3 * 60 * 1000;
   const BOX_LIMIT = 31000; // the chat box holds 32,000 characters and silently drops the rest
+  const T = {
+    poll: 250, editor: 25000, attachWait: 6000, dialogWait: 120000, dialogPreview: 4000,
+    afterAttach: 1200, fillVerify: 1000, fillRetry: 500, beforeSend: 800, send: 30000, enterVerify: 2000, stuck: 90000,
+  };
 
   // Everything that depends on Gemini's markup lives here, so a change on their side is a one-line fix
   const SELECTORS = {
@@ -92,7 +96,7 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function waitFor(fn, timeout) {
     const end = Date.now() + timeout;
-    while (Date.now() < end) { const v = fn(); if (v) return v; await sleep(250); }
+    while (Date.now() < end) { const v = fn(); if (v) return v; await sleep(T.poll); }
     return null;
   }
   const first = (list, root) => { for (const s of list) { try { const el = (root || document).querySelector(s); if (el) return el; } catch (e) { /* selector not supported */ } } return null; };
@@ -168,26 +172,38 @@
       const el = editor();
       if (el) {
         fill(el, text);
-        await sleep(1000);
+        await sleep(T.fillVerify);
         const cur = editor();
         if (cur && cur.textContent.trim().length >= Math.min(20, text.length)) return cur;
-      } else await sleep(500);
+      } else await sleep(T.fillRetry);
     }
     return null;
   }
 
   const usable = (b) => b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.offsetParent;
+  const NOT_SEND_LABEL = /\b(mic|microphone|voice|live|upload|attach|file|image|photo|tool|tools|menu|settings|stop|add|plus|dictate|record)\b|mikrofon|sesli|dosya|yükle|ekle|araçlar|durdur|spracheingabe|datei|werkzeug|subir|adjuntar|micrófono|herramienta|adicionar|ferramenta|microfone|ajouter|fichier|outil|микрофон|добав|загруз|инструмент|マイク|ファイル|アップロード|ツール|追加/i;
+  const NOT_SEND_ICON = /^(mic|mic_none|graphic_eq|waveform|add|add_circle|add_photo_alternate|attach_file|upload|upload_file|photo|image|tune|build|more_vert|more_horiz|stop|stop_circle|close|clear|menu|settings|extension|spark|auto_awesome)$/i;
+  function isNotSend(b) {
+    const label = [b.getAttribute('aria-label'), b.getAttribute('title'), b.getAttribute('data-test-id')].filter(Boolean).join(' ');
+    if (NOT_SEND_LABEL.test(label)) return true;
+    const icon = b.querySelector && b.querySelector('mat-icon, [data-mat-icon-name]');
+    if (icon) {
+      const name = (icon.getAttribute('fonticon') || icon.getAttribute('data-mat-icon-name') || icon.textContent || '').trim();
+      if (name && NOT_SEND_ICON.test(name)) return true;
+    }
+    return false;
+  }
   function sendButton() {
     for (const s of SELECTORS.send) {
       let list;
       try { list = document.querySelectorAll(s); } catch (e) { continue; }
       for (const b of list) if (usable(b)) return b;
     }
-    // Fallback: the last enabled button in the input area (it turns into "send" once there is text)
+    // Fallback: the last enabled non-tool/non-mic button in the input area
     const ed = editor();
     const area = ed && ed.closest(SELECTORS.inputArea);
     if (area && area.parentElement) {
-      const all = [...area.parentElement.querySelectorAll('button')].filter(usable);
+      const all = [...area.parentElement.querySelectorAll('button')].filter((b) => usable(b) && !isNotSend(b));
       return all[all.length - 1] || null;
     }
     return null;
@@ -201,7 +217,7 @@
     const dt = new DataTransfer();
     dt.items.add(file);
     el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
-    return !!(await waitFor(() => previews() > before, 6000));
+    return !!(await waitFor(() => previews() > before, T.attachWait));
   }
   async function inputFile(file, before) {
     const input = first([SELECTORS.fileInput]);
@@ -210,7 +226,7 @@
     dt.items.add(file);
     try { input.files = dt.files; } catch (e) { return false; }
     input.dispatchEvent(new Event('change', { bubbles: true }));
-    return !!(await waitFor(() => previews() > before, 6000));
+    return !!(await waitFor(() => previews() > before, T.attachWait));
   }
   // 1) synthetic paste  2) if Gemini shows its file-permission dialog, wait for the user, then paste again  3) the hidden file input
   async function attachFile(el, name, text, copyActions) {
@@ -220,36 +236,43 @@
     const dlg = first([SELECTORS.dialog]);
     if (dlg) {
       banner(first([SELECTORS.fileDialog]) ? S.dialog : S.other, copyActions);
-      await waitFor(() => !first([SELECTORS.dialog]), 120000);
-      if (await waitFor(() => previews() > before, 4000)) return true;
+      await waitFor(() => !first([SELECTORS.dialog]), T.dialogWait);
+      if (await waitFor(() => previews() > before, T.dialogPreview)) return true;
       if (await pasteFile(el, file, before)) return true;
     }
     return inputFile(file, before);
   }
 
   // ---------- Delivery ----------
+  const dropRecord = (key) => { if (!key) return; try { chrome.storage.local.remove(key); } catch (e) { /* ignore */ } };
+  function fallbackLead(p) {
+    if (p.kind === 'batch') {
+      return p.prompt.replace(/^The attached text file holds the transcripts of\b/, 'The text below the line "--- TRANSCRIPT ---" contains the transcripts of');
+    }
+    return p.prompt.replace(/^The attached text file\b/, 'The text below the line "--- TRANSCRIPT ---"');
+  }
+
   let handled = false;
   async function deliver(p, removeKey) {
     if (handled) return;
     handled = true;
-    try { chrome.storage.local.remove(removeKey); } catch (e) { /* ignore */ }
     const copyActions = [{ label: S.copy, text: p.prompt }];
     if (p.transcript) copyActions.push({ label: S.copyTr, text: p.transcript });
 
-    const el = await waitFor(editor, 25000);
+    const el = await waitFor(editor, T.editor);
     health.editor = !!el;
-    if (!el) { fail('gemini_editor_missing'); banner(S.manual, copyActions); return; }
+    if (!el) { fail('gemini_editor_missing'); banner(S.manual, copyActions); dropRecord(removeKey); return; }
 
     let text = p.prompt, degraded = false, note = '';
     if (p.transcript) {
       let ok = false;
       try { ok = await attachFile(el, p.fileName || 'transcript.txt', p.transcript, copyActions); } catch (e) { console.warn('[YTX][gemini] attach', e); }
       health.attach = ok;
-      if (ok) await sleep(1200);
+      if (ok) await sleep(T.afterAttach);
       else {
         fail('attach_failed');
         // No attachment: the transcript goes into the message, as much as the box can hold
-        const lead = p.prompt.replace(/^The attached text file/, 'The text below the line "--- TRANSCRIPT ---"');
+        const lead = fallbackLead(p);
         const room = BOX_LIMIT - lead.length - 24;
         text = lead + '\n\n--- TRANSCRIPT ---\n' + p.transcript.slice(0, Math.max(0, room));
         if (p.transcript.length > room) {
@@ -260,19 +283,20 @@
     }
     const box = await fillVerified(text);
     health.fill = !!box;
+    dropRecord(removeKey);
     if (!box) { fail('fill_failed'); banner(S.manual, copyActions); return; }
     if (degraded) { banner(note, copyActions); saveHealth(); return; }
     hideBanner();
     if (!p.autoSend) { saveHealth(); return; }
 
-    await sleep(800); // let an upload in progress disable the send button
-    const btn = await waitFor(sendButton, 30000);
+    await sleep(T.beforeSend); // let an upload in progress disable the send button
+    const btn = await waitFor(sendButton, T.send);
     health.send = !!btn;
     if (btn) btn.click();
     else {
       const o = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true };
       box.dispatchEvent(new KeyboardEvent('keydown', o));
-      await sleep(2000);
+      await sleep(T.enterVerify);
       const still = editor();
       if (still && still.textContent.trim()) { fail('send_not_found'); banner(S.noSend, [{ label: S.copy, text: p.prompt }]); }
     }
@@ -280,14 +304,13 @@
   }
 
   // If the YouTube tab never finishes (closed, or the page was left), say so instead of "fetching…" forever
-  const STUCK_MS = 90 * 1000;
   let stuckTimer = null;
   function handle(p, key) {
     if (!p || handled || !p.ts || Date.now() - p.ts > FRESH_MS) return;
     S = STR[p.lang] || STR.en;
     clearTimeout(stuckTimer);
-    if (p.state === 'loading') { banner(S.busy); stuckTimer = setTimeout(() => { if (!handled) { fail('youtube_stuck'); banner(S.stuck, []); } }, STUCK_MS); }
-    else if (p.state === 'error') { banner(p.message || S.manual, []); try { chrome.storage.local.remove(key); } catch (e) { /* ignore */ } }
+    if (p.state === 'loading') { banner(S.busy); stuckTimer = setTimeout(() => { if (!handled) { fail('youtube_stuck'); banner(S.stuck, []); dropRecord(key); } }, T.stuck); }
+    else if (p.state === 'error') { banner(p.message || S.manual, []); dropRecord(key); }
     else if (p.state === 'ready' && p.prompt) deliver(p, key);
   }
 
@@ -305,7 +328,7 @@
     return newest && Date.now() - idx[newest] < 2 * 60 * 1000 ? newest : null;
   }
 
-  (async function boot() {
+  async function boot() {
     try {
       const tok = await findToken();
       if (!tok) return;
@@ -315,5 +338,15 @@
         if (area === 'local' && ch[key] && ch[key].newValue) handle(ch[key].newValue, key);
       });
     } catch (e) { /* extension was reloaded */ }
-  })();
+  }
+
+  if (window.__ytxGeminiTest) {
+    Object.assign(window.__ytxGeminiTest, {
+      T, BOX_LIMIT, SELECTORS, deliver, handle, sendButton, attachFile, fillVerified, fallbackLead, boot,
+      getBanner: () => bar,
+      reset: () => { handled = false; clearTimeout(stuckTimer); stuckTimer = null; hideBanner(); health.editor = health.attach = health.fill = health.send = null; },
+    });
+  } else {
+    boot();
+  }
 })();

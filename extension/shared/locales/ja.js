@@ -244,5 +244,8 @@
     'ui.plTitle': 'この再生リスト',
     'ui.off': '（オフ）',
     'ui.pressKey': 'キーを押してください…',
+    'ui.theme': 'テーマ',
+    'ui.themePortal': 'ポータル',
+    'ui.themeGece': 'ナイトパープル',
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
