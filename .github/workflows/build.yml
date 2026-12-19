@@ -33,6 +33,8 @@ jobs:
         run: node tools/test-speed.js
       - name: Unit test (hiding patterns)
         run: node tools/test-clutter.js
+      - name: Unit test (performance and i18n loading)
+        run: node tools/test-perf.js
       - name: Build store packages
         run: python3 tools/build.py --unpacked
       - name: Lint Firefox package (web-ext)

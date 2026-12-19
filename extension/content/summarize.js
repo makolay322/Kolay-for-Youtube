@@ -24,11 +24,7 @@
     ['tv', { clientName: 'TVHTML5', clientVersion: '7.20250120.19.00', hl: 'en' }],
   ];
 
-  const LINK_SELECTOR = 'a[href*="/watch?v="], a[href^="/shorts/"]';
-  const INNER_TILE_SELECTOR = [
-    'ytd-compact-video-renderer', 'yt-lockup-view-model', 'ytd-video-renderer', 'ytd-grid-video-renderer', 'ytd-reel-item-renderer',
-  ].join(',');
-  const NEVER = 'ytd-playlist-panel-video-renderer, ytd-playlist-panel-renderer';
+  const SKIP_TILE = 'ytd-compact-playlist-renderer, ytd-compact-radio-renderer, ytd-radio-renderer, ytd-playlist-renderer, ytm-shorts-lockup-view-model';
   const VIDEO_ID = /(?:[?&]v=|\/shorts\/)([A-Za-z0-9_-]{11})/;
 
   const STR = {
@@ -774,18 +770,16 @@
   }
 
   function scan() {
-    document.querySelectorAll(LINK_SELECTOR).forEach((a) => {
-      if (a.closest(NEVER)) return;
-      const tile = a.closest('ytd-rich-item-renderer') || a.closest(INNER_TILE_SELECTOR);
-      if (!tile) return;
-      const m = VIDEO_ID.exec(a.getAttribute('href') || '');
-      if (!m) return;
+    for (const { tile, videoHref } of YTX.tiles()) {
+      if (!videoHref || tile.matches(SKIP_TILE)) continue;
+      const m = VIDEO_ID.exec(videoHref);
+      if (!m) continue;
       const cur = tile.getAttribute(TILE_ATTR);
-      if (cur === m[1] && tile.querySelector(':scope > .ytx-gem-btn')) return;
+      if (cur === m[1] && tile.querySelector(':scope > .ytx-gem-btn')) continue;
       // Tiles are recycled for other videos: replace the old buttons
       tile.querySelectorAll(':scope > .ytx-gem-btn').forEach((b) => b.remove());
       addButton(tile, m[1]);
-    });
+    }
   }
 
   // Watch page: a pill button (and a copy button) in the action row under the player

@@ -11,11 +11,7 @@
   const pending = new Map(); // id -> delta to add (0 = only refresh the last-seen time)
   let saveTimer = null, io = null, loaded = false, life = 0;
 
-  const INNER_TILE_SELECTOR = [
-    'ytd-compact-video-renderer', 'yt-lockup-view-model', 'ytd-video-renderer', 'ytd-grid-video-renderer',
-    'ytm-shorts-lockup-view-model', 'ytd-reel-item-renderer',
-  ].join(',');
-  const LINK_SELECTOR = 'a[href*="/watch?v="], a[href^="/shorts/"]';
+  const EXCLUDE_TILE = 'ytd-compact-playlist-renderer, ytd-compact-radio-renderer, ytd-radio-renderer, ytd-playlist-renderer';
 
   const pageOn = () => {
     const s = YTX.s, p = location.pathname;
@@ -26,24 +22,10 @@
   const excludedArea = () => (YTX.s.r_subs ? 'ytd-browse[hidden]' : 'ytd-browse[page-subtype="subscriptions"], ytd-browse[hidden]');
   const currentVideoId = () => (location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : null);
 
-  function getVideoId(tile) {
-    const a = tile.querySelector(LINK_SELECTOR);
-    if (!a) return null;
-    const href = a.getAttribute('href');
-    if (!YTX.s.r_shorts && href.startsWith('/shorts/')) return null;
+  function getVideoId(href) {
+    if (!href || (!YTX.s.r_shorts && href.startsWith('/shorts/'))) return null;
     const m = href.match(/[?&]v=([\w-]{6,})/) || href.match(/\/shorts\/([\w-]+)/);
     return m ? m[1] : null;
-  }
-
-  function findTiles() {
-    const area = excludedArea();
-    const tiles = new Set();
-    document.querySelectorAll(LINK_SELECTOR).forEach((a) => {
-      if (a.closest(area)) return;
-      const tile = a.closest('ytd-rich-item-renderer') || a.closest(INNER_TILE_SELECTOR);
-      if (tile) tiles.add(tile);
-    });
-    return tiles;
   }
 
   // To avoid overwriting other tabs' writes, re-reads the store when saving and applies the deltas.
@@ -99,8 +81,8 @@
     }, { threshold: Math.max(0.01, YTX.s.r_visibility / 100) });
   }
 
-  function processTile(tile) {
-    const id = getVideoId(tile);
+  function processTile(tile, href) {
+    const id = getVideoId(href);
     if (!id || id === currentVideoId()) { // izlenen videoyu sayma/gizleme
       tile.removeAttribute(ATTR);
       if (tile.dataset.ytxrObs) { io.unobserve(tile); delete tile.dataset.ytxrObs; }
@@ -122,7 +104,11 @@
   function scan() {
     if (!loaded) return;
     if (!pageOn()) { clearHidden(); return; }
-    findTiles().forEach(processTile);
+    const area = excludedArea();
+    for (const { tile, videoHref } of YTX.tiles()) {
+      if (!videoHref || tile.matches(EXCLUDE_TILE) || tile.closest(area)) continue;
+      processTile(tile, videoHref);
+    }
   }
   function clearHidden() { document.querySelectorAll('[' + ATTR + ']').forEach((el) => el.removeAttribute(ATTR)); }
 

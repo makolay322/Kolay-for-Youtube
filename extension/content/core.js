@@ -54,10 +54,50 @@
     return (t) => t.toLowerCase().includes(low);
   });
 
+  // --- Shared tile scan (cached for one mutation/navigation tick so modules scan the DOM once) ---
+  const TILE_LINK_SELECTOR = 'a[href*="/watch?v="], a[href^="/shorts/"], a[href*="list="], a[href^="/playlist"]';
+  const TILE_INNER_SELECTOR = [
+    'ytd-compact-video-renderer', 'ytd-compact-playlist-renderer', 'ytd-compact-radio-renderer', 'yt-lockup-view-model',
+    'ytd-video-renderer', 'ytd-grid-video-renderer', 'ytd-radio-renderer', 'ytd-playlist-renderer',
+    'ytm-shorts-lockup-view-model', 'ytd-reel-item-renderer',
+  ].join(',');
+  const TILE_NEVER = 'ytd-playlist-panel-video-renderer, ytd-playlist-panel-renderer';
+
+  let cacheDepth = 0, tileCache = null;
+  function collectTiles() {
+    const map = new Map();
+    document.querySelectorAll(TILE_LINK_SELECTOR).forEach((a) => {
+      if (a.closest(TILE_NEVER)) return;
+      const tile = a.closest('ytd-rich-item-renderer') || a.closest(TILE_INNER_SELECTOR);
+      if (!tile) return;
+      let rec = map.get(tile);
+      if (!rec) { rec = { tile, videoHref: null }; map.set(tile, rec); }
+      if (!rec.videoHref) {
+        const href = a.getAttribute('href') || '';
+        if (href.includes('/watch?v=') || href.startsWith('/shorts/')) rec.videoHref = href;
+      }
+    });
+    return [...map.values()];
+  }
+  function withTileCache(fn) {
+    cacheDepth++;
+    try { fn(); } finally { if (--cacheDepth === 0) tileCache = null; }
+  }
+  YTX.tiles = () => {
+    if (cacheDepth > 0) {
+      if (!tileCache) tileCache = collectTiles();
+      return tileCache;
+    }
+    return collectTiles();
+  };
+
   // --- Shared DOM observer (single MutationObserver, throttled) ---
   const mutateCbs = new Set();
   let mo = null, moTimer = null;
-  function fireMutate() { moTimer = null; mutateCbs.forEach((fn) => { try { fn(); } catch (e) { console.error('[YTX]', e); } }); }
+  function fireMutate() {
+    moTimer = null;
+    withTileCache(() => { mutateCbs.forEach((fn) => { try { fn(); } catch (e) { console.error('[YTX]', e); } }); });
+  }
   function schedule() { if (!moTimer) moTimer = setTimeout(fireMutate, YTX.s.x_scanMs || 250); }
   YTX.onMutate = (fn) => {
     mutateCbs.add(fn);
@@ -72,7 +112,10 @@
   const navCbs = new Set();
   YTX.onNav = (fn) => navCbs.add(fn);
   YTX.offNav = (fn) => navCbs.delete(fn);
-  window.addEventListener('yt-navigate-finish', () => { navCbs.forEach((fn) => { try { fn(); } catch (e) { console.error('[YTX]', e); } }); schedule(); });
+  window.addEventListener('yt-navigate-finish', () => {
+    withTileCache(() => { navCbs.forEach((fn) => { try { fn(); } catch (e) { console.error('[YTX]', e); } }); });
+    schedule();
+  });
 
   // --- Root settings classes (<html class="ytx-...">) ---
   function applyClasses() {

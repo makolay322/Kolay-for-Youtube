@@ -3,7 +3,7 @@
   "default_locale": "en",
   "name": "__MSG_extName__",
   "short_name": "__MSG_extShortName__",
-  "version": "1.5.5",
+  "version": "1.6.0",
   "description": "__MSG_extDescription__",
   "homepage_url": "https://makolay322.github.io/Kolay-for-Youtube/",
   "minimum_chrome_version": "105",
@@ -36,7 +36,7 @@
         "https://*/*"
       ],
       "js": [
-        "shared/schema.js",
+        "shared/speed-core.js",
         "content/speed.js"
       ],
       "all_frames": true,

@@ -25,13 +25,13 @@ win.chrome = { i18n: { getUILanguage: () => 'tr-TR' } };
 
 // --- Fake player: minified track objects, ids only in nested fields ---
 function makePlayer(videoId, ids, defaultId, opts = {}) {
-  const mk = (id) => (opts.unknownShape ? { q: 1 } : { xY: { Zb: id, nm: 'name ' + id }, flag: true });
+  const mk = (id) => (opts.unknownShape ? { q: 1 } : { xY: { Zb: id, nm: (opts.names && opts.names[id]) || ('name ' + id) }, flag: true });
   const tracks = ids.map(mk);
   let current = tracks[ids.indexOf(defaultId)];
   return {
     calls: [],
     getVideoData: () => ({ video_id: videoId }),
-    getPlayerResponse: () => ({ streamingData: { adaptiveFormats: ids.map((id) => ({ audioTrack: { id, displayName: 'name ' + id, audioIsDefault: id === defaultId } })).concat([{ mimeType: 'video/mp4' }]) } }),
+    getPlayerResponse: () => ({ streamingData: { adaptiveFormats: ids.map((id) => ({ audioTrack: Object.assign({ id, displayName: (opts.names && opts.names[id]) || ('name ' + id), audioIsDefault: id === defaultId }, (opts.meta && opts.meta[id]) || {}) })).concat([{ mimeType: 'video/mp4' }]) } }),
     getAvailableAudioTracks: () => tracks,
     getAudioTrack: () => current,
     setAudioTrack(t) {
@@ -77,6 +77,10 @@ async function test(name, fn) { await fn(); n++; console.log('ok', name); }
   await test('pick: region variants (pt vs pt-BR)', () => assert.strictEqual(pick([{ id: 'en.4', lang: 'en' }, { id: 'pt-BR.3', lang: 'pt-BR' }], 'pt', 'en.4'), 'pt-BR.3'));
   await test('pick: single track -> nothing', () => assert.strictEqual(pick([{ id: 'en.4', lang: 'en' }], 'en', null), null));
   await test('pick: prefers the original among same language', () => assert.strictEqual(pick([{ id: 'de.10', lang: 'de' }, { id: 'de-DE.4', lang: 'de-DE', isDefault: true }, { id: 'en.3', lang: 'en' }], 'de', 'en.3'), 'de-DE.4'));
+  await test('pick: original picks isOriginal even when auto-dub is default/current', () => assert.strictEqual(pick([{ id: 'en.4', lang: 'en', isDefault: false, isOriginal: true }, { id: 'tr.3', lang: 'tr', isDefault: true, isOriginal: false }], 'original', 'tr.3'), 'en.4'));
+  await test('pick: original returns null when already on original', () => assert.strictEqual(pick([{ id: 'en.4', lang: 'en', isOriginal: true }, { id: 'tr.3', lang: 'tr', isDefault: true }], 'original', 'en.4'), null));
+  await test('pick: original falls back to isDefault when isOriginal is absent', () => assert.strictEqual(pick([{ id: 'en.1', lang: 'en', isDefault: true }, { id: 'tr.1', lang: 'tr', isDefault: false }], 'original', 'tr.1'), 'en.1'));
+  await test('pick: original returns null when no track is marked original or default', () => assert.strictEqual(pick([{ id: 'en.1', lang: 'en' }, { id: 'tr.1', lang: 'tr' }], 'original', 'tr.1'), null));
   await test('pick: bad input', () => { assert.strictEqual(pick(null, 'tr', null), null); assert.strictEqual(pick([{ id: 'a.1', lang: 'a' }, { id: 'b.1', lang: 'b' }], '', null), null); });
 
   // main-world commands
@@ -86,9 +90,20 @@ async function test(name, fn) { await fn(); n++; console.log('ok', name); }
     assert.deepStrictEqual(r.tracks.map((t) => t.id), ['en.4', 'tr.3', 'de.3']);
     assert.strictEqual(r.current, 'en.4');
     assert.strictEqual(r.tracks[0].isDefault, true);
+    assert.strictEqual(r.tracks[0].isOriginal, true);
+    assert.strictEqual(r.tracks[1].isOriginal, false);
   });
   await test('player: other video still loaded -> wait', async () => assert.deepStrictEqual(await bridge('getAudioTracks', 'ZZZ'), { wait: true }));
   await test('player: setAudioTrack', async () => { assert.strictEqual(await bridge('setAudioTrack', 'de.3'), true); assert.strictEqual(playerEl.currentId(), 'de.3'); assert.strictEqual(await bridge('setAudioTrack', 'xx.1'), false); });
+  playerEl = makePlayer('AAA', ['en.1', 'tr.3'], 'tr.3', {
+    names: { 'en.1': 'English original', 'tr.3': 'Turkish (auto-dubbed)' },
+    meta: { 'tr.3': { isAutoDubbed: true } },
+  });
+  await test('player: detects original by displayName and excludes auto-dub', async () => {
+    const r = await bridge('getAudioTracks', 'AAA');
+    assert.strictEqual(r.tracks[0].isOriginal, true);
+    assert.strictEqual(r.tracks[1].isOriginal, false);
+  });
   await test('player: unknown track shape -> no tracks, no throw', async () => {
     playerEl = makePlayer('AAA', ['en.4', 'tr.3'], 'en.4', { unknownShape: true });
     const r = await bridge('getAudioTracks', 'AAA');
@@ -138,6 +153,16 @@ async function test(name, fn) { await fn(); n++; console.log('ok', name); }
   const mainVideo = Object.assign(new win.HTMLVideoElement(), { classList: { contains: (c) => c === 'html5-main-video' } });
   (docListeners.loadedmetadata || []).forEach((fn) => fn({ target: mainVideo })); await settle();
   await test('flow: long pre-roll ad -> dub applied once the video itself loads', () => assert.strictEqual(playerEl.currentId(), 'de.3'));
+
+  win.YTX.s.e_dubLang = 'original';
+  playerEl = makePlayer('HHH', ['en.4', 'tr.3'], 'tr.3', {
+    names: { 'en.4': 'English original', 'tr.3': 'Türkçe' },
+    meta: { 'tr.3': { isAutoDubbed: true } },
+  });
+  mod.update(); nav('HHH'); await settle();
+  await test('flow: e_dubLang=original switches away from auto-dubbed default', () => assert.strictEqual(playerEl.currentId(), 'en.4'));
+  playerEl.userPick('tr.3'); nav('HHH'); await settle();
+  await test('flow: user pick respected after original switch on same video', () => assert.strictEqual(playerEl.currentId(), 'tr.3'));
 
   mod.stop();
   playerEl = makePlayer('DDD', ['en.4', 'de.3'], 'en.4'); nav('DDD'); await settle();

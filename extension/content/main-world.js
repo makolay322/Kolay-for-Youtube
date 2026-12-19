@@ -11,6 +11,7 @@
   // The player's track objects are minified, so their id ("de-DE.3", "en.4") is found among their own
   // string fields, helped by the audioTrack list in the player response. Unknown shape -> no tracks.
   const TRACK_ID = /^[a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*\.\d+$/;
+  const ORIGINAL_NAME = /\b(original|orijinal|originale)\b|оригинал|オリジナル/i;
   function knownTracks(p) {
     const map = new Map();
     try {
@@ -18,7 +19,11 @@
       const fmts = (pr && pr.streamingData && pr.streamingData.adaptiveFormats) || [];
       for (const f of fmts) {
         const a = f && f.audioTrack;
-        if (a && typeof a.id === 'string' && !map.has(a.id)) map.set(a.id, { id: a.id, name: a.displayName || '', isDefault: !!a.audioIsDefault });
+        if (a && typeof a.id === 'string' && !map.has(a.id)) {
+          const autoDub = !!a.isAutoDubbed;
+          const isOriginal = !autoDub && !!(a.isOriginal || a.original || /\.4$/.test(a.id) || ORIGINAL_NAME.test(a.displayName || ''));
+          map.set(a.id, { id: a.id, name: a.displayName || '', isDefault: !!a.audioIsDefault, isOriginal, isAutoDubbed: autoDub });
+        }
       }
     } catch (e) { /* no player response */ }
     return map;
@@ -43,7 +48,8 @@
     if (!id) for (const k of known.values()) if (k.name && strs.includes(k.name)) { id = k.id; break; }
     if (!id) return null;
     const k = known.get(id) || {};
-    return { id, lang: id.split('.')[0], name: k.name || '', isDefault: !!(k.isDefault || (li && li.isDefault === true)) };
+    const isOriginal = !k.isAutoDubbed && !!(k.isOriginal || (li && li.isOriginal === true) || /\.4$/.test(id) || ORIGINAL_NAME.test(k.name || '') || strs.some((x) => ORIGINAL_NAME.test(x)));
+    return { id, lang: id.split('.')[0], name: k.name || '', isDefault: !!(k.isDefault || (li && li.isDefault === true)), isOriginal };
   }
 
   const commands = {

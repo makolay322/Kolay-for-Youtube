@@ -6,16 +6,20 @@
   const YTX = g.YTX;
   const base = (x) => String(x || '').toLowerCase().split(/[-_.]/)[0];
 
-  // tracks: [{ id, lang, isDefault }], want: language code, current: id of the playing track.
+  // tracks: [{ id, lang, isDefault, isOriginal }], want: language code or 'original', current: id of the playing track.
   // Returns the id to switch to, or null to leave things as they are.
   function pickTrack(tracks, want, current) {
     want = base(want);
     if (!want || !Array.isArray(tracks) || tracks.length < 2) return null;
+    if (want === 'original') {
+      const pick = tracks.find((t) => t.isOriginal && t.isDefault) || tracks.find((t) => t.isOriginal) || tracks.find((t) => t.isDefault);
+      return !pick || pick.id === current ? null : pick.id;
+    }
     const cur = current && tracks.find((t) => t.id === current);
     if (cur && base(cur.lang) === want) return null;
     const hits = tracks.filter((t) => base(t.lang) === want);
     if (!hits.length) return null;
-    const pick = hits.find((t) => t.isDefault) || hits[0];
+    const pick = hits.find((t) => t.isOriginal) || hits.find((t) => t.isDefault) || hits[0];
     return pick.id === current ? null : pick.id;
   }
   YTX.pickAudioTrack = pickTrack;

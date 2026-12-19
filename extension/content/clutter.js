@@ -4,15 +4,6 @@
   const YTX = window.YTX;
   const ATTR = 'data-ytx-clutter';
 
-  const LINK_SELECTOR = 'a[href*="/watch?v="], a[href^="/shorts/"], a[href*="list="], a[href^="/playlist"]';
-  const INNER_TILE_SELECTOR = [
-    'ytd-compact-video-renderer', 'ytd-compact-playlist-renderer', 'ytd-compact-radio-renderer', 'yt-lockup-view-model',
-    'ytd-video-renderer', 'ytd-grid-video-renderer', 'ytd-radio-renderer', 'ytd-playlist-renderer',
-    'ytm-shorts-lockup-view-model', 'ytd-reel-item-renderer',
-  ].join(',');
-  // The playlist panel currently being played is never hidden
-  const NEVER_HIDE = 'ytd-playlist-panel-video-renderer, ytd-playlist-panel-renderer';
-
   const PROGRESS_SELECTOR = [
     'ytd-thumbnail-overlay-resume-playback-renderer #progress',
     '.ytThumbnailOverlayProgressBarHostWatchedProgressBarSegment',
@@ -38,16 +29,6 @@
   const SURVEY_SELECTOR = 'ytd-inline-survey-renderer, ytd-rich-section-renderer, ytd-item-section-renderer';
   const META_SELECTOR = '#metadata-line, #byline-container, yt-content-metadata-view-model, [class*="content-metadata"], [class*="metadata-view-model"]';
   const STREAM_ENDED = /streamed|übertragen|diffusé|canl[ıi] yay[ıi]nland[ıi]|yay[ıi]nland[ıi]|transmitido (hace|há)|трансляция (закончилась|состоялась)|配信済み/i;
-
-  function findTiles() {
-    const tiles = new Set();
-    document.querySelectorAll(LINK_SELECTOR).forEach((a) => {
-      if (a.closest(NEVER_HIDE)) return;
-      const tile = a.closest('ytd-rich-item-renderer') || a.closest(INNER_TILE_SELECTOR);
-      if (tile) tiles.add(tile);
-    });
-    return tiles;
-  }
 
   function progressOf(tile) {
     let max = 0;
@@ -110,11 +91,17 @@
   }
 
   let kwMatchers = [], chMatchers = [], shelfMatchers = [], excluded = [];
+  let hasBaseTileFilters = false, hasShelfFilters = false, hasJsFilters = false;
   function compile() {
-    shelfMatchers = YTX.matchers(YTX.s.c_shelfTitles);
-    kwMatchers = YTX.matchers(YTX.s.c_keywords);
-    chMatchers = YTX.matchers(YTX.s.c_channels);
-    excluded = YTX.lines(YTX.s.c_excludePaths);
+    const s = YTX.s;
+    shelfMatchers = YTX.matchers(s.c_shelfTitles);
+    kwMatchers = YTX.matchers(s.c_keywords);
+    chMatchers = YTX.matchers(s.c_channels);
+    excluded = YTX.lines(s.c_excludePaths);
+    hasBaseTileFilters = !!(s.c_inProgress || s.c_coursePodcast || s.c_upcoming || s.c_mixes || s.c_membersOnly ||
+      s.c_minDuration > 0 || s.c_maxDuration > 0 || kwMatchers.length || chMatchers.length);
+    hasShelfFilters = !!(s.c_topicShelves || s.c_coursePodcast || (s.c_irrelevant && shelfMatchers.length));
+    hasJsFilters = hasBaseTileFilters || !!(s.c_live || s.c_liveEnded) || hasShelfFilters || !!s.c_irrelevant;
   }
 
   function shouldHide(tile) {
@@ -144,22 +131,27 @@
   const onChannel = () => /^\/(@[^/]+|channel\/[^/]+|c\/[^/]+|user\/[^/]+)(\/|$)/.test(location.pathname);
 
   function scan() {
+    if (!hasJsFilters) return;
     if (onChannel() || excluded.some((p) => location.pathname.startsWith(p))) { clearAll(); return; }
-    findTiles().forEach((tile) => tile.toggleAttribute(ATTR, shouldHide(tile)));
     const S = YTX.s;
-    document.querySelectorAll(SHELF_SELECTOR).forEach((shelf) => {
-      const outer = shelf.parentElement && shelf.parentElement.closest(SHELF_SELECTOR);
-      if (outer) return; // for nested shelves handle only the outermost
-      const t = shelf.querySelector('#title, #title-text, h2, yt-formatted-string.ytd-rich-shelf-renderer');
-      const title = t ? t.textContent.trim() : '';
-      let hide = false;
-      if (title) {
-        if (S.c_topicShelves && SHELF_TITLE.test(title)) hide = true;
-        else if (S.c_coursePodcast && COURSE_PODCAST_SHELF.test(title)) hide = true;
-        else if (S.c_irrelevant && shelfMatchers.some((m) => m(title))) hide = true;
-      }
-      shelf.toggleAttribute(ATTR, hide);
-    });
+    if (hasBaseTileFilters || (onSubs() && (S.c_live || S.c_liveEnded))) {
+      for (const { tile } of YTX.tiles()) tile.toggleAttribute(ATTR, shouldHide(tile));
+    }
+    if (hasShelfFilters) {
+      document.querySelectorAll(SHELF_SELECTOR).forEach((shelf) => {
+        const outer = shelf.parentElement && shelf.parentElement.closest(SHELF_SELECTOR);
+        if (outer) return; // for nested shelves handle only the outermost
+        const t = shelf.querySelector('#title, #title-text, h2, yt-formatted-string.ytd-rich-shelf-renderer');
+        const title = t ? t.textContent.trim() : '';
+        let hide = false;
+        if (title) {
+          if (S.c_topicShelves && SHELF_TITLE.test(title)) hide = true;
+          else if (S.c_coursePodcast && COURSE_PODCAST_SHELF.test(title)) hide = true;
+          else if (S.c_irrelevant && shelfMatchers.some((m) => m(title))) hide = true;
+        }
+        shelf.toggleAttribute(ATTR, hide);
+      });
+    }
     // Surveys ("Did you like this video?"): short-text sections, only looked at while the option is on
     if (!S.c_irrelevant) return;
     document.querySelectorAll(SURVEY_SELECTOR).forEach((el) => {

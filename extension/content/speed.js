@@ -8,8 +8,10 @@
 
   const KEY = 'ytxSpeed';
   const SITES_KEY = 'ytxSpeedSites'; // { hostname: speed } when "remember separately for each site" is on
+  const DEFS = YTX.SPEED_DEFAULTS || YTX.DEFAULTS;
+  const loadSettings = () => (YTX.loadSpeedSettings ? YTX.loadSpeedSettings() : YTX.loadSettings());
   let sites = {};
-  let s = Object.assign({}, YTX.DEFAULTS);
+  let s = Object.assign({}, DEFS);
   // On-screen label; kept here so the all-sites script stays tiny (no locale files)
   const SPEED_WORD = { en: 'Speed', tr: 'Hız', es: 'Velocidad', pt: 'Velocidade', de: 'Geschwindigkeit', fr: 'Vitesse', ru: 'Скорость', ja: '速度' };
   function speedWord() {
@@ -109,15 +111,37 @@
     }
   }
 
+  const MEDIA_EVENTS = ['loadedmetadata', 'loadstart', 'playing'];
+  let running = false;
+
   function start() {
-    ['loadedmetadata', 'loadstart', 'playing'].forEach((n) => document.addEventListener(n, onMedia, true));
+    if (running) return;
+    running = true;
+    MEDIA_EVENTS.forEach((n) => document.addEventListener(n, onMedia, true));
     window.addEventListener('keydown', onKey, true);
     document.querySelectorAll('video').forEach((v) => { if (v.readyState >= 1) autoApply(v); });
   }
 
+  function stop() {
+    if (!running) return;
+    running = false;
+    MEDIA_EVENTS.forEach((n) => document.removeEventListener(n, onMedia, true));
+    window.removeEventListener('keydown', onKey, true);
+    clearTimeout(osdTimer);
+    if (osdEl) { if (osdEl.remove) osdEl.remove(); osdEl = null; }
+  }
+
+  function sync() {
+    if (active()) start();
+    else stop();
+  }
+
   chrome.storage.onChanged.addListener((ch, area) => {
     if (area !== 'local') return;
-    if (ch[YTX.STORE_KEY]) s = Object.assign({}, YTX.DEFAULTS, ch[YTX.STORE_KEY].newValue || {});
+    if (ch[YTX.STORE_KEY]) {
+      s = Object.assign({}, DEFS, ch[YTX.STORE_KEY].newValue || {});
+      sync();
+    }
     if (ch[SITES_KEY]) {
       sites = ch[SITES_KEY].newValue || {};
       if (s.sp_perSite && typeof sites[location.hostname] === 'number') rate = clamp(sites[location.hostname]);
@@ -127,12 +151,12 @@
 
   (async function boot() {
     try {
-      const [a, b] = await Promise.all([YTX.loadSettings(), chrome.storage.local.get([KEY, SITES_KEY])]);
+      const [a, b] = await Promise.all([loadSettings(), chrome.storage.local.get([KEY, SITES_KEY])]);
       s = a;
       sites = b[SITES_KEY] || {};
       if (typeof b[KEY] === 'number') rate = clamp(b[KEY]);
       if (s.sp_perSite) rate = typeof sites[location.hostname] === 'number' ? clamp(sites[location.hostname]) : 1;
     } catch (e) { return; }
-    start();
+    sync();
   })();
 })();

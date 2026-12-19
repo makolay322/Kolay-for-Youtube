@@ -5,13 +5,13 @@
   const list = document.getElementById('list');
   let s;
   try { s = await YTX.loadSettings(); } catch (e) {
-    YTX.setLang('auto'); YTX.applyStatic();
+    await YTX.loadLang('auto'); YTX.applyStatic();
     list.textContent = ''; list.removeAttribute('aria-busy');
     list.append(h('div', { class: 'ui-empty ui-empty--error', role: 'alert' }, h('p', { class: 'ui-empty__title' }, t('ui.loadFail', 'Could not load the settings.'))));
     document.getElementById('opts').addEventListener('click', () => { chrome.runtime.openOptionsPage(); window.close(); });
     return;
   }
-  YTX.setLang(s.ui_lang);
+  await YTX.loadLang(s.ui_lang);
   YTX.applyStatic();
 
   let patch = {}, timer = null;

@@ -20,11 +20,37 @@
     return (YTX.LANGS || []).some(([c]) => c === l) ? l : 'en';
   }
 
+  function resolveLang(pref) {
+    const l = !pref || pref === 'auto' ? detect() : pref;
+    return (YTX.LANGS || []).some(([c]) => c === l) ? l : 'en';
+  }
+
   function setLang(pref) {
-    lang = !pref || pref === 'auto' ? detect() : pref;
+    lang = resolveLang(pref);
     dict = YTX.LOCALES[lang] || {};
     if (g.document && document.documentElement) document.documentElement.lang = lang;
     return lang;
+  }
+
+  const loading = new Map();
+  let loadSeq = 0;
+  async function loadLang(pref) {
+    const my = ++loadSeq;
+    const target = resolveLang(pref);
+    if (target !== 'en' && !YTX.LOCALES[target] && g.document) {
+      let p = loading.get(target);
+      if (!p) {
+        p = new Promise((resolve) => {
+          const s = document.createElement('script');
+          s.src = '../shared/locales/' + target + '.js';
+          s.onload = s.onerror = () => { loading.delete(target); resolve(); };
+          (document.head || document.documentElement).appendChild(s);
+        });
+        loading.set(target, p);
+      }
+      await p;
+    }
+    return my === loadSeq ? setLang(target) : lang;
   }
 
   function t(id, fallback, vars) {
@@ -57,5 +83,5 @@
     });
   }
 
-  Object.assign(YTX, { t, setLang, getLang: () => lang, applyStatic, tr: { secTitle, secDesc, label, desc, option, group } });
+  Object.assign(YTX, { t, setLang, loadLang, resolveLang, getLang: () => lang, applyStatic, tr: { secTitle, secDesc, label, desc, option, group } });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

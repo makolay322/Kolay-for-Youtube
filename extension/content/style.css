@@ -7,35 +7,36 @@ html.ytx-dimRepeat [data-ytx-repeat] { opacity: .15; transition: opacity .15s; }
 html.ytx-dimRepeat [data-ytx-repeat]:hover { opacity: 1; }
 
 /* Shorts */
+html.ytx-hideShorts :is(
+  ytd-reel-shelf-renderer,
+  ytd-reel-item-renderer,
+  ytm-shorts-lockup-view-model-v2,
+  ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+  yt-tab-shape[tab-title="Shorts"]
+),
+html.ytx-hideShorts :is(
+  grid-shelf-view-model,
+  ytd-rich-item-renderer,
+  ytd-video-renderer,
+  ytd-grid-video-renderer,
+  yt-lockup-view-model,
+  ytd-compact-video-renderer
+):has(a[href^="/shorts/"]),
+html.ytx-hideShorts ytd-rich-item-renderer:has(ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2),
 html.ytx-hideShorts ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
-html.ytx-hideShorts ytd-reel-shelf-renderer,
-html.ytx-hideShorts grid-shelf-view-model:has(a[href^="/shorts/"]),
-html.ytx-hideShorts ytd-rich-item-renderer:has(a[href^="/shorts/"]),
-html.ytx-hideShorts ytd-video-renderer:has(a[href^="/shorts/"]),
-html.ytx-hideShorts ytd-grid-video-renderer:has(a[href^="/shorts/"]),
-html.ytx-hideShorts yt-lockup-view-model:has(a[href^="/shorts/"]),
-html.ytx-hideShorts ytd-guide-entry-renderer:has(a[title="Shorts"]),
-html.ytx-hideShorts ytd-mini-guide-entry-renderer[aria-label="Shorts"],
-html.ytx-hideShorts ytm-shorts-lockup-view-model-v2,
-html.ytx-hideShorts ytd-rich-item-renderer:has(ytm-shorts-lockup-view-model),
-html.ytx-hideShorts ytd-rich-item-renderer:has(ytm-shorts-lockup-view-model-v2),
-html.ytx-hideShorts ytd-compact-video-renderer:has(a[href^="/shorts/"]),
-html.ytx-hideShorts ytd-guide-entry-renderer:has(a[href^="/shorts"]),
-html.ytx-hideShorts ytd-mini-guide-entry-renderer:has(a[href^="/shorts"]),
-html.ytx-hideShorts ytd-reel-item-renderer,
-html.ytx-hideShorts yt-tab-shape[tab-title="Shorts"] { display: none !important; }
+html.ytx-hideShorts :is(ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer):has(a[href^="/shorts"]),
+html.ytx-hideShorts ytd-guide-entry-renderer:has(a[title="Shorts"]) { display: none !important; }
 
 /* Surveys, games (Playables) and other irrelevant items (text-based ones are marked by clutter.js) */
-html.ytx-hideIrrelevant ytd-inline-survey-renderer,
-html.ytx-hideIrrelevant ytd-feed-nudge-renderer,
-html.ytx-hideIrrelevant ytd-statement-banner-renderer,
-html.ytx-hideIrrelevant ytd-mealbar-promo-renderer,
-html.ytx-hideIrrelevant ytd-rich-section-renderer:has(ytd-inline-survey-renderer),
-html.ytx-hideIrrelevant ytd-rich-section-renderer:has(ytd-feed-nudge-renderer),
-html.ytx-hideIrrelevant ytd-rich-section-renderer:has(a[href^="/playables"]),
+html.ytx-hideIrrelevant :is(
+  ytd-inline-survey-renderer,
+  ytd-feed-nudge-renderer,
+  ytd-statement-banner-renderer,
+  ytd-mealbar-promo-renderer
+),
+html.ytx-hideIrrelevant ytd-rich-section-renderer:has(ytd-inline-survey-renderer, ytd-feed-nudge-renderer, a[href^="/playables"]),
 html.ytx-hideIrrelevant ytd-rich-item-renderer:has(a[href^="/playables"]),
-html.ytx-hideIrrelevant ytd-guide-entry-renderer:has(a[href^="/gaming"]),
-html.ytx-hideIrrelevant ytd-guide-entry-renderer:has(a[href^="/playables"]) { display: none !important; }
+html.ytx-hideIrrelevant ytd-guide-entry-renderer:has(a[href^="/gaming"], a[href^="/playables"]) { display: none !important; }
 
 /* --- Page layout --- */
 html.ytx-hideComments ytd-comments#comments,

@@ -144,7 +144,7 @@
     sec.items.forEach((it) => { if (it.key) p[it.key] = it.def; });
     await YTX.saveSettings(p);
     settings = await YTX.loadSettings();
-    applyLang(); toast(t('ui.sectionReset', 'Section reset.'));
+    await applyLang(); toast(t('ui.sectionReset', 'Section reset.'));
   }
 
   // Search
@@ -175,8 +175,11 @@
   langSel.append(...YTX.ITEMS.ui_lang.options.map((o) => h('option', { value: o[0] }, tr.option(YTX.ITEMS.ui_lang, o))));
   langSel.addEventListener('change', () => set('ui_lang', langSel.value));
 
-  function applyLang() {
-    YTX.setLang(settings.ui_lang);
+  let langSeq = 0;
+  async function applyLang() {
+    const my = ++langSeq;
+    await YTX.loadLang(settings.ui_lang);
+    if (my !== langSeq) return;
     document.title = 'Kolay for YouTube – ' + t('ui.settings', 'Settings');
     YTX.applyStatic();
     search.setAttribute('aria-label', search.placeholder);
@@ -209,7 +212,7 @@
       await YTX.replaceSettings(clean);
       const hasTheme = THEMES.includes(obj[THEME_KEY]);
       if (hasTheme) await chrome.storage.local.set({ [THEME_KEY]: obj[THEME_KEY] });
-      settings = await YTX.loadSettings(); applyLang();
+      settings = await YTX.loadSettings(); await applyLang();
       toast(t('ui.imported', '{n} settings imported.', { n: Object.keys(clean).length + (hasTheme ? 1 : 0) }));
     } catch (err) { toast(t('ui.badFile', 'Invalid settings file.')); }
   });
@@ -217,7 +220,7 @@
     if (!(await ask(t('ui.confirmAll', 'Reset all settings to defaults?')))) return;
     await YTX.replaceSettings({});
     await chrome.storage.local.remove(THEME_KEY);
-    settings = await YTX.loadSettings(); applyLang(); toast(t('ui.allReset', 'Settings reset.'));
+    settings = await YTX.loadSettings(); await applyLang(); toast(t('ui.allReset', 'Settings reset.'));
   });
 
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -244,6 +247,7 @@
 
   (async function init() {
     try { settings = await YTX.loadSettings(); } catch (e) {
+      await YTX.loadLang('auto'); YTX.applyStatic();
       const main = $('#main'); main.classList.remove('state-wrap'); main.removeAttribute('aria-busy'); main.textContent = '';
       main.append(h('div', { class: 'ui-empty ui-empty--error', role: 'alert' },
         h('p', { class: 'ui-empty__title' }, t('ui.loadFail', 'Could not load the settings.')),
@@ -251,7 +255,7 @@
       return;
     }
     $('#ver').textContent = 'v' + chrome.runtime.getManifest().version;
-    applyLang();
+    await applyLang();
     if (location.hash.startsWith('#sec_')) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
   })();
 })();

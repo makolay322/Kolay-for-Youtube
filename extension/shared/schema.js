@@ -120,7 +120,7 @@
       rg('e_volume', 'Fixed volume (%)', 50, 0, 100, 1, '', { dep: 'e_volMode=fixed' }),
       sl('e_captions', 'Captions', 'off', [['off', 'Leave to YouTube'], ['on', 'Always on'], ['never', 'Always off']]),
       tx('e_captionLang', 'Caption language code', '', 'Empty = default. E.g. tr, en, de', { dep: 'e_captions=on' }),
-      sl('e_dubLang', 'Preferred audio language (dubbing)', 'off', [['off', 'Off (leave to YouTube)'], ['ui', 'Same as the interface language']].concat(DUB_LANGS.map(([c, n]) => [c, n, 0])), 'If a video has a dubbed or extra audio track in this language, it is selected when the video opens; otherwise the original audio stays. A track you pick yourself is kept for that video. Uses YouTube’s own audio tracks only.', { quick: true }),
+      sl('e_dubLang', 'Preferred audio language (dubbing)', 'off', [['off', 'Off (leave to YouTube)'], ['original', 'Original audio (no dubbing)'], ['ui', 'Same as the interface language']].concat(DUB_LANGS.map(([c, n]) => [c, n, 0])), 'If a video has a dubbed or extra audio track in this language, it is selected when the video opens; otherwise the original audio stays. Choose “Original audio” to always play the video’s original track instead of auto-dubbing. A track you pick yourself is kept for that video. Uses YouTube’s own audio tracks only.', { quick: true }),
       tg('e_noAutonext', 'Turn off autoplay of the next video', false),
       tg('e_noAutoplay', 'Do not autoplay when a video loads (pause)', false, 'Pauses a video opened in a new tab.'),
       tg('e_noAutoplayList', 'Do not apply this rule in playlists', true, '', { dep: 'e_noAutoplay' }),

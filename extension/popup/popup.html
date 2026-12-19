@@ -7,19 +7,25 @@
   <link rel="stylesheet" href="../ui-kit/themes/portal-claude-orange.css">
   <link rel="stylesheet" href="../ui-kit/themes/gece-moru-neon.css">
   <link rel="stylesheet" href="../ui-kit/components/base.css">
-  <link rel="stylesheet" href="../options/options.css">
   <style>
-    body { width: 340px; min-height: 120px; max-height: 600px; background: var(--color-surface); }
+    * { box-sizing: border-box; }
+    html { background: var(--color-surface); }
+    body { margin: 0; width: 340px; min-height: 120px; max-height: 600px; background: var(--color-surface); color: var(--color-ink); }
     body.dlg { min-height: 280px; }
+    h1, h3 { font-family: var(--font-head); letter-spacing: var(--tracking-head); line-height: var(--leading-tight); }
     .wrap { padding: var(--space-1) var(--space-4) var(--space-2); }
     .top { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-4) 0; }
-    .top h1 { font-size: var(--text-md); margin: 0; }
+    .top h1 { font-size: var(--text-md); font-weight: var(--fw-head); margin: 0; display: flex; align-items: center; gap: var(--space-2); }
+    .top h1 img { border-radius: var(--radius-sm); flex: none; }
     .top small { color: var(--color-ink-3); font-size: var(--text-xs); }
-    .row { grid-template-columns: minmax(0, 1fr) auto; padding: var(--space-1) 0; border-top: 0; min-height: 36px; }
-    .row .label { font-weight: var(--fw-medium); font-size: var(--text-sm); }
+    .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-4); align-items: center; padding: var(--space-1) 0; min-height: 36px; }
+    .row.disabled { opacity: .45; pointer-events: none; }
+    .row .label { display: block; cursor: pointer; font-weight: var(--fw-medium); font-size: var(--text-sm); }
     .row .label.strong { font-weight: var(--fw-strong); font-size: var(--text-md); }
+    .ctl { display: flex; align-items: center; gap: var(--space-3); justify-content: flex-end; min-width: 0; }
+    .ui-input { min-width: 0; }
     input[type=number].ui-input { width: 80px; }
-    .row select.ui-input { width: 150px; }
+    .row select.ui-input { width: 150px; padding-right: var(--space-2); }
     .row.sel { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
     .row.sel .ctl { justify-content: stretch; }
     .row.sel select.ui-input { width: 100%; }
@@ -42,13 +48,6 @@
   <script src="../shared/theme.js"></script>
   <script src="../shared/schema.js"></script>
   <script src="../shared/i18n.js"></script>
-  <script src="../shared/locales/tr.js"></script>
-  <script src="../shared/locales/es.js"></script>
-  <script src="../shared/locales/pt.js"></script>
-  <script src="../shared/locales/de.js"></script>
-  <script src="../shared/locales/fr.js"></script>
-  <script src="../shared/locales/ru.js"></script>
-  <script src="../shared/locales/ja.js"></script>
   <script src="../ui-kit/components/ui.js"></script>
   <script src="../shared/ui.js"></script>
   <script src="popup.js"></script>
