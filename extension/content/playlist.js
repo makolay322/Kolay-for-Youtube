@@ -41,8 +41,11 @@
     return null;
   }
 
-  // Tile: the largest ancestor containing the video link and a single three-dot menu button
+  // Fast path: standard playlist pages render ytd-playlist-video-renderer items directly.
+  // Generic fallback: largest ancestor containing the video link and a single three-dot menu button.
   function findItems() {
+    const direct = document.querySelectorAll('ytd-playlist-video-renderer');
+    if (direct.length) return [...direct];
     const items = new Set();
     document.querySelectorAll(LINK_SELECTOR).forEach((a) => {
       if (a.closest(SKIP_AREA)) return;
@@ -57,11 +60,19 @@
       if (!tile) tile = a.closest(KNOWN_TILES);
       if (tile) items.add(tile);
     });
-    document.querySelectorAll('ytd-playlist-video-renderer').forEach((el) => items.add(el));
     return [...items];
   }
 
-  const nextItem = () => findItems().find((el) => !el.dataset.ytxpFailed && !el.dataset.ytxpDone && visible(el));
+  let itemCache = null;
+  function nextItem() {
+    const pick = (list) => list.find((el) => el.isConnected !== false && !el.dataset.ytxpFailed && !el.dataset.ytxpDone && visible(el));
+    if (itemCache) {
+      const hit = pick(itemCache);
+      if (hit) return hit;
+    }
+    itemCache = findItems();
+    return pick(itemCache);
+  }
   const hasVideo = (id) => [...document.querySelectorAll(LINK_SELECTOR)].some((a) => videoId(a) === id && visible(a) && !a.closest(SKIP_AREA));
 
   async function removeOne(item) {
@@ -108,6 +119,7 @@
   async function run() {
     const s = YTX.s;
     running = true;
+    itemCache = null;
     let loadTries = 0, streak = 0;
     lastReason = '';
     while (running) {
@@ -115,6 +127,7 @@
       const item = nextItem();
       if (!item) {
         if (loadTries++ >= YTX.s.p_maxLoadTries) break; // list loads lazily: scroll and wait
+        itemCache = null;
         window.scrollTo(0, document.documentElement.scrollHeight);
         await sleep(YTX.s.p_scrollDelay);
         continue;
@@ -125,6 +138,7 @@
       else { failed++; streak++; item.dataset.ytxpFailed = '1'; if (streak >= YTX.s.p_maxFailStreak) break; }
       await sleep(YTX.s.p_stepDelay);
     }
+    itemCache = null;
     running = false;
   }
 
@@ -135,23 +149,25 @@
     else if (msg.cmd === 'stop') running = false;
     reply(snapshot());
   }
-  const onNav = () => { if (!onPlaylist()) running = false; };
+  const onNav = () => { if (!onPlaylist()) { running = false; itemCache = null; } };
 
   function compile() {
     const extra = String(YTX.s.p_extraText || '').trim();
     try { removeText = new RegExp(BASE_REMOVE + (extra ? '|' + extra : ''), 'i'); } catch (e) { removeText = new RegExp(BASE_REMOVE, 'i'); }
   }
 
+  if (YTX.__test) Object.assign(YTX.__test, { findItems, nextItem, removeOne, snapshot, resetCache: () => { itemCache = null; } });
+
   YTX.register({
     id: 'playlist',
     start() {
       compile();
-      removed = 0; failed = 0; lastReason = '';
+      removed = 0; failed = 0; lastReason = ''; itemCache = null;
       chrome.runtime.onMessage.addListener(onMessage);
       YTX.onNav(onNav);
     },
     stop() {
-      running = false;
+      running = false; itemCache = null;
       chrome.runtime.onMessage.removeListener(onMessage);
       YTX.offNav(onNav);
     },

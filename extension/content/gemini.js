@@ -33,7 +33,7 @@
       'button[aria-label*="Verzend" i]', 'button[aria-label*="Wyślij" i]', 'button[aria-label*="发送"]', 'button[aria-label*="보내기"]',
       'button[aria-label*="إرسال"]',
     ],
-    inputArea: 'input-area-v2, .input-area-container, [class*="input-area"], rich-textarea',
+    inputArea: 'form, input-area-v2, .input-area-container, [class*="input-area"]',
     preview: 'uploader-file-preview, [data-test-id="file-preview"]',
     dialog: 'upload-image-disclaimer-dialog, mat-dialog-container',
     fileDialog: 'upload-image-disclaimer-dialog',   // the file-permission dialog; any other dialog (sign-in, cookies) gets a neutral note
@@ -181,15 +181,15 @@
   }
 
   const usable = (b) => b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.offsetParent;
-  const NOT_SEND_LABEL = /\b(mic|microphone|voice|live|upload|attach|file|image|photo|tool|tools|menu|settings|stop|add|plus|dictate|record)\b|mikrofon|sesli|dosya|yükle|ekle|araçlar|durdur|spracheingabe|datei|werkzeug|subir|adjuntar|micrófono|herramienta|adicionar|ferramenta|microfone|ajouter|fichier|outil|микрофон|добав|загруз|инструмент|マイク|ファイル|アップロード|ツール|追加/i;
-  const NOT_SEND_ICON = /^(mic|mic_none|graphic_eq|waveform|add|add_circle|add_photo_alternate|attach_file|upload|upload_file|photo|image|tune|build|more_vert|more_horiz|stop|stop_circle|close|clear|menu|settings|extension|spark|auto_awesome)$/i;
-  function isNotSend(b) {
+  const SEND_LABEL = /\b(send|submit|gönder|senden|enviar|envoyer|invia|verzend|wyślij)\b|отправ|送信|发送|보내기|إرسال/i;
+  const SEND_ICON = /^send$/i;
+  function isSendButton(b) {
     const label = [b.getAttribute('aria-label'), b.getAttribute('title'), b.getAttribute('data-test-id')].filter(Boolean).join(' ');
-    if (NOT_SEND_LABEL.test(label)) return true;
+    if (SEND_LABEL.test(label)) return true;
     const icon = b.querySelector && b.querySelector('mat-icon, [data-mat-icon-name]');
     if (icon) {
       const name = (icon.getAttribute('fonticon') || icon.getAttribute('data-mat-icon-name') || icon.textContent || '').trim();
-      if (name && NOT_SEND_ICON.test(name)) return true;
+      if (name && SEND_ICON.test(name)) return true;
     }
     return false;
   }
@@ -199,12 +199,15 @@
       try { list = document.querySelectorAll(s); } catch (e) { continue; }
       for (const b of list) if (usable(b)) return b;
     }
-    // Fallback: the last enabled non-tool/non-mic button in the input area
+    // Restricted fallback: only a send-labelled or send-icon button inside the same form / input-area
     const ed = editor();
     const area = ed && ed.closest(SELECTORS.inputArea);
-    if (area && area.parentElement) {
-      const all = [...area.parentElement.querySelectorAll('button')].filter((b) => usable(b) && !isNotSend(b));
-      return all[all.length - 1] || null;
+    if (area) {
+      const scope = area.querySelectorAll ? area : area.parentElement;
+      if (scope && scope.querySelectorAll) {
+        const all = [...scope.querySelectorAll('button')].filter((b) => usable(b) && isSendButton(b));
+        return all[all.length - 1] || null;
+      }
     }
     return null;
   }

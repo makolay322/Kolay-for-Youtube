@@ -35,27 +35,33 @@ function makeNode(tag) {
 }
 
 class FakeVideo {
-  constructor() {
+  constructor(opts = {}) {
     this.tagName = 'VIDEO';
     this.paused = false; this.ended = false; this.readyState = 0;
     this.clientWidth = 640; this.clientHeight = 360;
     this.playbackRate = 1; this.preservesPitch = true;
+    this.muted = false; this.loop = false; this.autoplay = false;
+    this.duration = 120;
+    this.currentSrc = 'https://example.com/v.mp4';
     this.children = [];
+    Object.assign(this, opts);
   }
   appendChild(c) { this.children.push(c); return c; }
-  getBoundingClientRect() { return { left: 0, top: 0 }; }
+  getBoundingClientRect() { return { left: 0, top: 0, width: this.clientWidth, height: this.clientHeight }; }
 }
 
-function makeEnv(initialSettings) {
+function makeEnv(initialSettings, opts = {}) {
   const winListeners = {};
   const docListeners = {};
   const storageListeners = [];
   let qsaCalls = 0;
-  const vid = new FakeVideo();
+  let storageGetCalls = 0;
+  const videos = opts.videos ? opts.videos.slice() : [new FakeVideo()];
+  const vid = videos[0] || null;
   const bodyEl = makeNode('body');
   const htmlEl = makeNode('html');
   const fsContainer = makeNode('div');
-  const store = { settings: Object.assign({}, initialSettings) };
+  const store = Object.assign({ settings: Object.assign({}, initialSettings) }, opts.store || {});
 
   const ctx = {
     console, setTimeout, clearTimeout, HTMLVideoElement: FakeVideo,
@@ -70,13 +76,15 @@ function makeEnv(initialSettings) {
       createElement: makeNode,
       addEventListener(n, fn) { (docListeners[n] = docListeners[n] || []).push(fn); },
       removeEventListener(n, fn) { docListeners[n] = (docListeners[n] || []).filter((f) => f !== fn); },
-      querySelectorAll(s) { qsaCalls++; return s === 'video' ? [vid] : []; },
+      querySelector(s) { return s === 'video' ? (videos[0] || null) : null; },
+      querySelectorAll(s) { qsaCalls++; return s === 'video' ? videos.slice() : []; },
     },
     chrome: {
       i18n: { getUILanguage: () => 'en-US' },
       storage: {
         local: {
           get: async (k) => {
+            storageGetCalls++;
             const keys = Array.isArray(k) ? k : [k];
             const out = {};
             for (const x of keys) if (x in store) out[x] = store[x];
@@ -94,10 +102,12 @@ function makeEnv(initialSettings) {
   loadInContext(['shared/speed-core.js', 'content/speed.js'], ctx);
 
   return {
-    ctx, vid, bodyEl, htmlEl, fsContainer, winListeners, docListeners,
+    ctx, vid, videos, bodyEl, htmlEl, fsContainer, winListeners, docListeners, storageListeners,
     qsaCalls: () => qsaCalls,
+    storageGetCalls: () => storageGetCalls,
     listenerCount: () => (winListeners.keydown || []).length +
       ['loadedmetadata', 'loadstart', 'playing'].reduce((n, k) => n + (docListeners[k] || []).length, 0),
+    fireDoc: (type, target) => (docListeners[type] || []).slice().forEach((fn) => fn({ type, target })),
     press: (key) => (winListeners.keydown || []).forEach((fn) => fn({ key, target: null, preventDefault() {}, stopPropagation() {} })),
     emitSettings: (next) => {
       store.settings = Object.assign({}, next);
@@ -179,6 +189,47 @@ function makeEnv(initialSettings) {
   assert.strictEqual(e2.bodyEl.children.length, 0, 'stopping speed.js must remove OSD element');
   passed++;
 
-  console.log(passed + '/8 tests passed');
+  // O3 (lazy start): page with no <video> makes 0 storage.get calls, 0 keydown, 0 storage.onChanged; wakes on first <video>
+  const e3 = makeEnv(
+    { enabled: true, sp_on: true, sp_remember: true, sp_preset: 1.75, sp_kPreset: 'G' },
+    { videos: [], store: { ytxSpeed: 2 } }
+  );
+  await new Promise((r) => setTimeout(r, 20));
+  assert.strictEqual(e3.storageGetCalls(), 0, 'no-video page must not read storage on boot');
+  assert.strictEqual(e3.storageListeners.length, 0, 'no-video page must not register storage.onChanged');
+  assert.strictEqual((e3.winListeners.keydown || []).length, 0, 'no-video page must not register keydown');
+
+  const lateVid = new FakeVideo({ readyState: 1 });
+  e3.videos.push(lateVid);
+  e3.fireDoc('loadedmetadata', lateVid);
+  await new Promise((r) => setTimeout(r, 20));
+  assert(e3.storageGetCalls() > 0, 'first <video> must trigger lazy boot');
+  assert.strictEqual(e3.storageListeners.length, 1, 'storage.onChanged registered after wake');
+  assert.strictEqual((e3.winListeners.keydown || []).length, 1, 'keydown registered after wake');
+  assert.strictEqual(lateVid.playbackRate, 2, 'remembered speed applied to waking video');
+  passed++;
+
+  // O3 (decorative video filter): skip muted+loop+autoplay, tiny <200x112, very short <10s, and YT hover preview
+  const e4 = makeEnv(
+    { enabled: true, sp_on: true, sp_remember: true, sp_pitch: true },
+    { store: { ytxSpeed: 2 } }
+  );
+  await new Promise((r) => setTimeout(r, 20));
+  const bgVid = new FakeVideo({ muted: true, loop: true, autoplay: true, currentSrc: 'bg.mp4' });
+  const tinyVid = new FakeVideo({ clientWidth: 160, clientHeight: 90, currentSrc: 'tiny.mp4' });
+  const shortVid = new FakeVideo({ duration: 5, currentSrc: 'short.mp4' });
+  const previewVid = new FakeVideo({ currentSrc: 'prev.mp4', closest: (s) => (s === 'ytd-video-preview' ? {} : null) });
+  const normalVid = new FakeVideo({ duration: 180, currentSrc: 'main.mp4' });
+  const liveVid = new FakeVideo({ duration: Infinity, currentSrc: 'live.mp4' });
+  for (const v of [bgVid, tinyVid, shortVid, previewVid, normalVid, liveVid]) e4.fireDoc('loadedmetadata', v);
+  assert.strictEqual(bgVid.playbackRate, 1, 'muted+loop+autoplay decorative video must be skipped');
+  assert.strictEqual(tinyVid.playbackRate, 1, 'tiny player (<200x112) must be skipped');
+  assert.strictEqual(shortVid.playbackRate, 1, 'very short video (<10s) must be skipped');
+  assert.strictEqual(previewVid.playbackRate, 1, 'YouTube hover preview must be skipped');
+  assert.strictEqual(normalVid.playbackRate, 2, 'normal video must get remembered speed');
+  assert.strictEqual(liveVid.playbackRate, 2, 'live stream (duration=Infinity) must get remembered speed');
+  passed++;
+
+  console.log(passed + '/10 tests passed');
   process.exit(0);
 })();

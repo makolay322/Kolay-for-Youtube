@@ -33,15 +33,18 @@
   };
   // Bridge to the player API in the page world (content/main-world.js). Resolves to null on timeout.
   let bridgeSeq = 0;
+  const bridgeNonce = (typeof crypto !== 'undefined' && crypto.getRandomValues)
+    ? Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')
+    : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
   const bridgeWaiting = new Map();
   window.addEventListener('message', (e) => {
     const m = e.data;
-    if (e.source !== window || !m || m.ytxr !== 1) return;
+    if (e.source !== window || !m || m.ytxr !== 1 || typeof m.id !== 'string' || !m.id.startsWith(bridgeNonce + ':')) return;
     const w = bridgeWaiting.get(m.id);
     if (w) { bridgeWaiting.delete(m.id); w(m.result); }
   });
   YTX.bridge = (cmd, ...args) => new Promise((resolve) => {
-    const id = 'c' + (++bridgeSeq);
+    const id = bridgeNonce + ':' + (++bridgeSeq);
     bridgeWaiting.set(id, resolve);
     window.postMessage({ ytx: 1, id, cmd, args }, '*');
     setTimeout(() => { if (bridgeWaiting.delete(id)) resolve(null); }, 1500);

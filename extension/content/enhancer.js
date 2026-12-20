@@ -10,6 +10,7 @@
   const tabId = Math.random().toString(36).slice(2);
   let lastVideoKey = '';
   let qualityToken = 0, captionToken = 0;
+  let uiToken = null, navTimer = null, saveTimer = null, settingVol = false;
   let life = 0; // bumped by stop(): a start() still awaiting storage must not add listeners afterwards
 
   // ---------- Helpers ----------
@@ -18,16 +19,22 @@
   const video = () => $('#movie_player video.html5-main-video') || $('#movie_player video') || $('video');
   const isWatchPage = () => location.pathname === '/watch';
   const onWatch = () => isWatchPage() || location.pathname.startsWith('/shorts');
+  const videoKey = (v) => location.href + '|' + ((v && v.currentSrc) || '').slice(-24);
 
   const bridge = YTX.bridge;
-  const saveState = () => { try { chrome.storage.local.set({ [STATE_KEY]: state }); } catch (e) { /* extension was reloaded */ } };
+  const saveState = () => { clearTimeout(saveTimer); saveTimer = null; try { chrome.storage.local.set({ [STATE_KEY]: state }); } catch (e) { /* extension was reloaded */ } };
+  const scheduleSaveState = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveState, 300); };
 
   // ---------- Ses ----------
   function setVolume(pct) {
     pct = Math.max(0, Math.min(100, Math.round(pct)));
     bridge('setVolume', pct);
     const v = video();
-    if (v) { v.volume = pct / 100; if (pct > 0) v.muted = false; }
+    if (v) {
+      settingVol = true;
+      try { v.volume = pct / 100; if (pct > 0) v.muted = false; }
+      finally { settingVol = false; }
+    }
     if (YTX.s.e_volMode === 'remember') { state.volume = pct; saveState(); }
   }
   const volNow = () => { const v = video(); return v ? Math.round(v.volume * 100) : 0; };
@@ -65,13 +72,19 @@
   function applyDefaults() {
     const v = video(), s = YTX.s;
     if (!v || !onWatch()) return;
+    const key = videoKey(v);
+    if (key === lastVideoKey) return;
+    lastVideoKey = key;
+    if (YTX.log) YTX.log('enhancer: applyDefaults', key);
+    if (uiToken) uiToken.cancelled = true;
+    const tok = uiToken = { cancelled: false };
     if (s.e_volMode === 'fixed') setVolume(s.e_volume);
     else if (s.e_volMode === 'remember' && state.volume != null) setVolume(state.volume);
     applyQuality();
     if (s.e_captions === 'never') bridge('setCaptions', 'never');
     else if (s.e_captions === 'on') applyCaptions(s.e_captionLang.trim());
     syncLoop(v);
-    if (s.e_noAutonext) autoNextOff();
+    if (s.e_noAutonext) autoNextOff(tok);
     if (blockAutoplay(s) && !v.dataset.ytxUserPlayed) {
       // Pause as soon as a new video loads; leave it alone if the user steps in (player click / play key)
       const my = life;
@@ -82,8 +95,8 @@
       }, ms));
       setTimeout(() => { if (my === life) delete v.dataset.ytxPausePending; }, 5000);
     }
-    if (s.e_autoTheater) setTheater(true);
-    if (s.e_expandDesc) expandDescription();
+    if (s.e_autoTheater) setTheater(true, tok);
+    if (s.e_expandDesc) expandDescription(tok);
     if (s.e_focus) { const p = player(); if (p) p.focus({ preventScroll: true }); }
   }
 
@@ -97,19 +110,31 @@
     }
   }
 
-  function autoNextOff() {
-    const b = $('.ytp-autonav-toggle-button[aria-checked="true"]');
-    if (b) b.click();
+  const UI_WAIT_MS = 4000;
+  async function autoNextOff(token) {
+    const b = await YTX.waitFor(() => $('.ytp-autonav-toggle-button'), UI_WAIT_MS, token);
+    if (!b || (token && token.cancelled) || !YTX.isActive('enhancer') || !YTX.s.e_noAutonext) return;
+    if (b.getAttribute('aria-checked') === 'true') b.click();
   }
-  function setTheater(on) {
-    const flexy = $('ytd-watch-flexy');
-    if (!flexy || flexy.hasAttribute('theater') === on || flexy.hasAttribute('fullscreen')) return;
-    const b = $('.ytp-size-button');
-    if (b) b.click();
+  async function setTheater(on, token) {
+    const hit = await YTX.waitFor(() => {
+      const flexy = $('ytd-watch-flexy');
+      if (!flexy) return null;
+      if (flexy.hasAttribute('theater') === on || flexy.hasAttribute('fullscreen')) return { done: true };
+      const b = $('.ytp-size-button');
+      return b ? { btn: b } : null;
+    }, UI_WAIT_MS, token);
+    if (!hit || hit.done || (token && token.cancelled) || !YTX.isActive('enhancer') || !YTX.s.e_autoTheater) return;
+    hit.btn.click();
   }
-  function expandDescription() {
+  async function expandDescription(token) {
     const tries = [() => $('tp-yt-paper-button#expand'), () => $('#description-inline-expander #expand'), () => $('ytd-text-inline-expander #expand')];
-    setTimeout(() => { for (const t of tries) { const b = t(); if (b && YTX.visible(b)) { b.click(); break; } } }, 1200);
+    const b = await YTX.waitFor(() => {
+      for (const t of tries) { const el = t(); if (el && YTX.visible(el)) return el; }
+      return null;
+    }, UI_WAIT_MS, token);
+    if (!b || (token && token.cancelled) || !YTX.isActive('enhancer') || !YTX.s.e_expandDesc) return;
+    b.click();
   }
 
   // ---------- Page variables (column count, accent color) ----------
@@ -143,11 +168,15 @@
     const v = e.target;
     if (!(v instanceof HTMLVideoElement) || !v.classList.contains('html5-main-video')) return;
     if (e.type === 'loadedmetadata') {
-      const key = location.href + '|' + (v.currentSrc || '').slice(-24);
-      if (key !== lastVideoKey) { lastVideoKey = key; delete v.dataset.ytxUserPlayed; delete v.dataset.ytxPausePending; applyDefaults(); }
+      if (videoKey(v) !== lastVideoKey) { delete v.dataset.ytxUserPlayed; delete v.dataset.ytxPausePending; applyDefaults(); }
     } else if (e.type === 'play') {
       if (v.dataset.ytxPausePending && !v.dataset.ytxUserPlayed && blockAutoplay(YTX.s)) { v.pause(); return; }
       if (YTX.s.e_pauseOthers && bcast) bcast.postMessage({ t: 'play', id: tabId });
+    } else if (e.type === 'volumechange') {
+      if (settingVol || YTX.s.e_volMode !== 'remember' || !onWatch()) return;
+      if (v.muted && v.volume > 0) return;
+      const pct = Math.max(0, Math.min(100, Math.round(v.volume * 100)));
+      if (pct !== state.volume) { state.volume = pct; scheduleSaveState(); }
     }
   }
   function onUserGesture(e) {
@@ -174,9 +203,15 @@
     const v = video();
     if (e.data && e.data.t === 'play' && e.data.id !== tabId && YTX.s.e_pauseOthers && v && !v.paused) v.pause();
   }
-  const onNav = () => { lastVideoKey = ''; setTimeout(applyDefaults, 600); };
+  const onNav = () => {
+    clearTimeout(navTimer);
+    navTimer = null;
+    if (!onWatch()) { lastVideoKey = ''; if (uiToken) { uiToken.cancelled = true; uiToken = null; } return; }
+    const my = life;
+    navTimer = setTimeout(() => { navTimer = null; if (my === life) applyDefaults(); }, 600);
+  };
 
-  const VIDEO_EVENTS = ['loadedmetadata', 'play'];
+  const VIDEO_EVENTS = ['loadedmetadata', 'play', 'volumechange'];
 
   YTX.register({
     id: 'enhancer',
@@ -184,7 +219,7 @@
       const my = ++life;
       const r = await chrome.storage.local.get(STATE_KEY);
       if (my !== life) return;
-      state = Object.assign(state, r[STATE_KEY] || {});
+      state = Object.assign({ volume: null }, r[STATE_KEY] || {});
       if (!started) {
         started = true;
         try { bcast = new BroadcastChannel('ytx-pause'); bcast.onmessage = onBroadcast; } catch (e) { bcast = null; }
@@ -199,6 +234,10 @@
     },
     stop() {
       life++; qualityToken++; captionToken++;
+      if (uiToken) { uiToken.cancelled = true; uiToken = null; }
+      clearTimeout(navTimer); navTimer = null;
+      if (saveTimer) saveState();
+      lastVideoKey = '';
       VIDEO_EVENTS.forEach((n) => document.removeEventListener(n, onVideoEvent, true));
       ['pointerdown', 'keydown'].forEach((n) => document.removeEventListener(n, onUserGesture, true));
       window.removeEventListener('keydown', onKey, true);

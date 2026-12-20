@@ -264,7 +264,16 @@
     };
   }
 
+  function validCaptionUrl(url) {
+    if (typeof url !== 'string') return false;
+    try {
+      const u = new URL(url);
+      return u.origin === 'https://www.youtube.com';
+    } catch (e) { return false; }
+  }
+
   async function cuesFromTrack(track, credentials, signal) {
+    if (!track || !validCaptionUrl(track.baseUrl)) throw err('fail', 'invalid caption url');
     const res = await fetchRetry(track.baseUrl, { credentials }, signal);
     if (!res.ok) throw err('http', 'timedtext HTTP ' + res.status);
     return parseCues(await res.text());
@@ -769,22 +778,41 @@
     tile.classList.toggle('ytx-gem-sel', sel.has(id));
   }
 
-  function scan() {
-    for (const { tile, videoHref } of YTX.tiles()) {
-      if (!videoHref || tile.matches(SKIP_TILE)) continue;
-      const m = VIDEO_ID.exec(videoHref);
-      if (!m) continue;
-      const cur = tile.getAttribute(TILE_ATTR);
-      if (cur === m[1] && tile.querySelector(':scope > .ytx-gem-btn')) continue;
-      // Tiles are recycled for other videos: replace the old buttons
-      tile.querySelectorAll(':scope > .ytx-gem-btn').forEach((b) => b.remove());
-      addButton(tile, m[1]);
-    }
+  const TILE_INNER = 'ytd-compact-video-renderer, yt-lockup-view-model, ytd-video-renderer, ytd-grid-video-renderer, ytd-reel-item-renderer';
+  const TILE_NEVER = 'ytd-playlist-panel-video-renderer, ytd-playlist-panel-renderer';
+  const VIDEO_LINK = 'a[href*="/watch?v="], a[href^="/shorts/"]';
+
+  function tileFromTarget(target) {
+    if (!target || typeof target.closest !== 'function') return null;
+    if (target.closest(TILE_NEVER)) return null;
+    const tile = target.closest('ytd-rich-item-renderer') || target.closest(TILE_INNER);
+    if (!tile || tile.matches(SKIP_TILE) || tile.closest(TILE_NEVER)) return null;
+    return tile;
+  }
+
+  function ensureTileButtons(tile) {
+    const linkEl = tile.querySelector(VIDEO_LINK);
+    if (!linkEl || linkEl.closest(TILE_NEVER)) return;
+    const m = VIDEO_ID.exec(linkEl.getAttribute('href') || '');
+    if (!m) return;
+    const id = m[1];
+    const cur = tile.getAttribute(TILE_ATTR);
+    if (cur === id && tile.querySelector(':scope > .ytx-gem-btn')) return;
+    // Tiles are recycled for other videos: replace the old buttons
+    tile.querySelectorAll(':scope > .ytx-gem-btn').forEach((b) => b.remove());
+    addButton(tile, id);
+  }
+
+  function onTileEnter(e) {
+    const tile = tileFromTarget(e.target);
+    if (!tile) return;
+    if (e.relatedTarget && typeof tile.contains === 'function' && tile.contains(e.relatedTarget) && tile.querySelector(':scope > .ytx-gem-btn')) return;
+    ensureTileButtons(tile);
   }
 
   // Watch page: a pill button (and a copy button) in the action row under the player
   let autoRan = '';
-  function scanWatch() {
+  function scan() {
     const host = document.querySelector('ytd-watch-metadata #top-level-buttons-computed');
     const id = watchId();
     if (!host || !id) return;
@@ -832,8 +860,6 @@
     run(id, watchInfo(id), document.querySelector('.ytx-gem-watch'), 'gemini');
   }
 
-  function scanAll() { scan(); scanWatch(); }
-
   function clearAll() {
     document.querySelectorAll('.ytx-gem-watch, .ytx-gem-watch-copy').forEach((b) => b.remove());
     document.querySelectorAll('.ytx-gem-btn').forEach((b) => b.remove());
@@ -843,12 +869,24 @@
     sel.clear(); renderBar(); hideToast();
   }
 
-  if (YTX.__test) Object.assign(YTX.__test, { T, CLIENTS, fetchTranscript, domCues, classify, run, watchInfo, toggleSelect, runBatch, clearAll, getBar: () => bar }); // tools/test-summarize.js
+  if (YTX.__test) Object.assign(YTX.__test, { T, CLIENTS, fetchTranscript, domCues, classify, run, watchInfo, toggleSelect, runBatch, clearAll, scan, onTileEnter, validCaptionUrl, getBar: () => bar }); // tools/test-summarize.js
 
   YTX.register({
     id: 'gemini',
-    start() { YTX.onMutate(scanAll); YTX.onNav(scanAll); window.addEventListener('keydown', onKey, true); scanAll(); },
-    stop() { YTX.offMutate(scanAll); YTX.offNav(scanAll); window.removeEventListener('keydown', onKey, true); clearAll(); },
-    update() { scanAll(); },
+    start() {
+      YTX.onMutate(scan); YTX.onNav(scan);
+      document.addEventListener('pointerover', onTileEnter, true);
+      document.addEventListener('focusin', onTileEnter, true);
+      window.addEventListener('keydown', onKey, true);
+      scan();
+    },
+    stop() {
+      YTX.offMutate(scan); YTX.offNav(scan);
+      document.removeEventListener('pointerover', onTileEnter, true);
+      document.removeEventListener('focusin', onTileEnter, true);
+      window.removeEventListener('keydown', onKey, true);
+      clearAll();
+    },
+    update() { scan(); },
   });
 })();

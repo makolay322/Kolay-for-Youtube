@@ -35,10 +35,13 @@ function el(tag) {
   return e;
 }
 let domQuery = () => null, domQueryAll = () => [];
+const docListeners = {};
 win.document = {
   body: el('body'), documentElement: el('html'), title: 'Video - YouTube',
   createElement: el, createElementNS: (ns, t) => el(t),
   querySelector: (s) => domQuery(s), querySelectorAll: (s) => domQueryAll(s),
+  addEventListener(n, fn) { (docListeners[n] = docListeners[n] || []).push(fn); },
+  removeEventListener(n, fn) { if (docListeners[n]) docListeners[n] = docListeners[n].filter((f) => f !== fn); },
   execCommand: () => false,
 };
 win.location = { pathname: '/watch', search: '?v=AAAAAAAAAAA', hash: '' };
@@ -81,6 +84,7 @@ win.fetch = async (url, opts) => {
     activeFetches--;
   }
 };
+const YT_TT = (q) => 'https://www.youtube.com/api/timedtext?' + q;
 const XML = (words) => '<transcript>' + words.map((w, i) => `<text start="${i * 20}" dur="2">${w}</text>`).join('') + '</transcript>';
 const track = (lang, url, kind) => ({ languageCode: lang, baseUrl: url, kind });
 
@@ -121,12 +125,28 @@ test('uses the shared YTX.bridge (no private message listener)', () => {
 });
 test('page captions without pot= are skipped without HTTP request -> android client gives the transcript', async () => {
   pageAnswer = { status: 'OK', live: false, captionTracks: [track('en', 'https://www.youtube.com/api/timedtext?v=AAA')], audioTracks: [] };
-  answers.android = { status: 'OK', tracks: [track('en', 'and-url', 'asr')] };
-  timed['and-url'] = XML(['hello', 'world']);
+  const andUrl = YT_TT('v=AAA&c=and');
+  answers.android = { status: 'OK', tracks: [track('en', andUrl, 'asr')] };
+  timed[andUrl] = XML(['hello', 'world']);
   const r = await fetchT();
   assert.strictEqual(r.via, 'android'); assert.strictEqual(r.text, 'hello world');
   assert.deepStrictEqual(r.trail, ['page:no_pot']);
-  assert(!fetchedUrls.some((u) => u.includes('/api/timedtext')), 'should not fetch page URL without pot=');
+  assert(!fetchedUrls.includes('https://www.youtube.com/api/timedtext?v=AAA'), 'should not fetch page URL without pot=');
+});
+test('B5: forged foreign-host or non-https baseUrl is rejected without fetch', async () => {
+  const badUrls = [
+    'https://evil.example/api/timedtext?v=AAA&pot=1',
+    'https://www.youtube.com.evil.example/api/timedtext?v=AAA&pot=1',
+    'http://www.youtube.com/api/timedtext?v=AAA&pot=1',
+    'javascript:alert(1)//?pot=1',
+  ];
+  for (const bad of badUrls) {
+    reset();
+    pageAnswer = { status: 'OK', live: false, captionTracks: [track('en', bad)], audioTracks: [] };
+    answers = { android: { status: 'OK', tracks: [track('en', bad)] }, ios: { status: 'OK', tracks: [] }, tv: { status: 'OK', tracks: [] } };
+    assert.strictEqual(await code(fetchT()), 'fail', 'should reject ' + bad);
+    assert(!fetchedUrls.includes(bad), 'must never fetch forged URL: ' + bad);
+  }
 });
 test('page captions with pot= are fetched directly', async () => {
   const url = 'https://www.youtube.com/api/timedtext?v=AAA&pot=tok123';
@@ -185,12 +205,12 @@ test('age-restricted: every source LOGIN_REQUIRED -> "login"', async () => {
   assert.strictEqual(await code(fetchT()), 'login');
 });
 test('page captions empty and clients refused (HTTP 403) -> "http", not "empty"', async () => {
-  pageAnswer = { status: 'OK', live: false, captionTracks: [track('en', 'page-url')], audioTracks: [] };
+  pageAnswer = { status: 'OK', live: false, captionTracks: [track('en', YT_TT('v=AAA&c=page'))], audioTracks: [] };
   answers = { android: 'http403', ios: 'http403', tv: 'http403' };
   assert.strictEqual(await code(fetchT()), 'http');
 });
 test('a client lists captions but they come back empty -> "empty"', async () => {
-  answers.android = { status: 'OK', tracks: [track('en', 'x')] };
+  answers.android = { status: 'OK', tracks: [track('en', YT_TT('v=AAA&c=empty'))] };
   assert.strictEqual(await code(fetchT()), 'empty');
 });
 test('no network -> "network"', async () => {
@@ -204,7 +224,8 @@ test('requests that never answer time out -> "timeout"', async () => {
   assert(Date.now() - t0 < 1000, 'took ' + (Date.now() - t0) + ' ms');
 });
 test('copy mode: success puts prompt + transcript on the clipboard, title from the player', async () => {
-  answers.android = { status: 'OK', tracks: [track('en', 'u')] }; timed.u = XML(['one', 'two']);
+  const u = YT_TT('v=AAA&c=copy');
+  answers.android = { status: 'OK', tracks: [track('en', u)] }; timed[u] = XML(['one', 'two']);
   playerInfo = { id: 'AAAAAAAAAAA', title: 'Real title', author: 'Chan' };
   await H.run('AAAAAAAAAAA', H.watchInfo('AAAAAAAAAAA'), null, 'copy');
   assert(clip && clip.includes('Video: Real title — Chan') && clip.endsWith('--- TRANSCRIPT ---\none two'), clip);
@@ -228,7 +249,8 @@ test('whole fetch over the time limit -> translated timeout message with a retry
   YTX.s.ui_lang = 'en';
 });
 test('double click (second click right away) does not cancel the fetch', async () => {
-  answers.android = { status: 'OK', tracks: [track('en', 'u')] }; timed.u = XML(['one']); delayMs = 40;
+  const u = YT_TT('v=AAA&c=dbl');
+  answers.android = { status: 'OK', tracks: [track('en', u)] }; timed[u] = XML(['one']); delayMs = 40;
   const p = H.run('AAAAAAAAAAA', { id: 'AAAAAAAAAAA', title: 't' }, null, 'copy');
   await new Promise((r) => setTimeout(r, 10));
   await H.run('AAAAAAAAAAA', { id: 'AAAAAAAAAAA', title: 't' }, null, 'copy');
@@ -249,7 +271,8 @@ test('second click while busy cancels; no failure is recorded', async () => {
   assert.strictEqual(store.ytxGeminiHistory[0].state, 'cancelled');
 });
 test('Gemini mode, quick: tab opened once, record ready with the attached-file prompt', async () => {
-  answers.android = { status: 'OK', tracks: [track('en', 'u')] }; timed.u = XML(['alpha']);
+  const u = YT_TT('v=AAA&c=gem');
+  answers.android = { status: 'OK', tracks: [track('en', u)] }; timed[u] = XML(['alpha']);
   await H.run('AAAAAAAAAAA', { id: 'AAAAAAAAAAA', title: 'T' }, null, 'gemini');
   assert.strictEqual(opened.length, 1); assert(/^https:\/\/gemini\.google\.com\/app#ytx=\w+$/.test(opened[0]), opened[0]);
   const rec = store['ytxGemini:' + opened[0].split('=')[1]];
@@ -312,8 +335,9 @@ test('batch mode: concurrency is capped at 3 and combined transcript is capped a
   H.T.maxChars = 220;
   const ids = ['V1111111111', 'V2222222222', 'V3333333333', 'V4444444444', 'V5555555555', 'V6666666666'];
   for (const id of ids) {
-    answers[id] = { android: { status: 'OK', tracks: [track('en', 'u-' + id)] } };
-    timed['u-' + id] = XML(['word'.repeat(30)]);
+    const u = YT_TT('v=' + id);
+    answers[id] = { android: { status: 'OK', tracks: [track('en', u)] } };
+    timed[u] = XML(['word'.repeat(30)]);
     H.toggleSelect(id, { id, title: id });
   }
   await H.runBatch();
@@ -324,6 +348,133 @@ test('batch mode: concurrency is capped at 3 and combined transcript is capped a
   assert.strictEqual(rec.kind, 'batch');
   assert(rec.transcript.length <= 220, 'transcript exceeded maxChars: ' + rec.transcript.length);
   assert(rec.transcript.includes('=== VIDEO 1 ==='), 'missing video 1 header');
+});
+
+test('O2: lazy tile buttons are 0 on start/scan, created once on pointerover/focusin, support Shift+click and recycle', async () => {
+  function makeTile(href, title) {
+    const attrs = {};
+    let linkHref = href;
+    const tile = el('ytd-rich-item-renderer');
+    const link = {
+      getAttribute: (k) => (k === 'href' ? linkHref : null),
+      closest: (sel) => (sel.includes('ytd-rich-item-renderer') ? tile : null),
+    };
+    tile.setHref = (h) => { linkHref = h; };
+    tile.setAttribute = (k, v) => { attrs[k] = String(v); };
+    tile.getAttribute = (k) => (k in attrs ? attrs[k] : null);
+    tile.removeAttribute = (k) => { delete attrs[k]; };
+    tile.matches = (sel) => sel.split(',').some((s) => s.trim() === 'ytd-rich-item-renderer');
+    tile.closest = (sel) => (sel.split(',').some((s) => s.trim() === 'ytd-rich-item-renderer') ? tile : null);
+    tile.contains = (node) => node === tile || node === link || tile.children.includes(node);
+    tile.querySelector = (sel) => {
+      if (sel.includes('a[href*="/watch?v="]')) return link;
+      if (sel.includes('.ytx-gem-btn')) return tile.children.find((c) => c.className && c.className.includes('ytx-gem-btn')) || null;
+      if (sel.includes('#video-title')) return { getAttribute: () => title, textContent: title };
+      return null;
+    };
+    tile.querySelectorAll = (sel) => {
+      if (sel.includes('.ytx-gem-btn')) return tile.children.filter((c) => c.className && c.className.includes('ytx-gem-btn'));
+      return [];
+    };
+    tile.append = (...nodes) => {
+      nodes.forEach((n) => {
+        n.remove = () => { const i = tile.children.indexOf(n); if (i >= 0) tile.children.splice(i, 1); };
+        tile.children.push(n);
+      });
+    };
+    return { tile, link };
+  }
+
+  const t1 = makeTile('/watch?v=11111111111', 'First');
+  const t2 = makeTile('/watch?v=22222222222', 'Second');
+  domQueryAll = (sel) => {
+    if (sel.includes('data-ytx-gem')) return [t1.tile, t2.tile].filter((t) => t.getAttribute('data-ytx-gem'));
+    return [];
+  };
+
+  mod.start();
+  assert.strictEqual(t1.tile.children.length, 0, 'tile 1 should have 0 buttons on load');
+  assert.strictEqual(t2.tile.children.length, 0, 'tile 2 should have 0 buttons on load');
+  assert(docListeners.pointerover && docListeners.pointerover.length === 1, 'pointerover listener registered');
+  assert(docListeners.focusin && docListeners.focusin.length === 1, 'focusin listener registered');
+
+  // Hover tile 1 -> creates 2 buttons once
+  docListeners.pointerover[0]({ target: t1.link, relatedTarget: null });
+  assert.strictEqual(t1.tile.children.length, 2, 'tile 1 should have Gemini + copy buttons after pointerover');
+  assert.strictEqual(t1.tile.getAttribute('data-ytx-gem'), '11111111111');
+  const [gemBtn, copyBtn] = t1.tile.children;
+  // Moving inside same tile does not recreate buttons
+  docListeners.pointerover[0]({ target: t1.link, relatedTarget: t1.tile });
+  assert.strictEqual(t1.tile.children[0], gemBtn, 'same button instance reused');
+
+  // Shift+click selects for batch mode
+  gemBtn.listeners.click({ shiftKey: true, preventDefault() {}, stopPropagation() {} });
+  assert(t1.tile.classList.contains('ytx-gem-sel'), 'Shift+click should select tile');
+  assert(H.getBar(), 'batch bar should appear');
+
+  // Copy button works
+  const u1 = YT_TT('v=11111111111');
+  answers['11111111111'] = { android: { status: 'OK', tracks: [track('en', u1)] } };
+  timed[u1] = XML(['copied', 'text']);
+  copyBtn.listeners.click({ preventDefault() {}, stopPropagation() {} });
+  await new Promise((r) => setTimeout(r, 20));
+  assert(clip && clip.includes('copied text'), 'copy button should copy transcript');
+
+  // Keyboard focusin on tile 2 creates buttons
+  docListeners.focusin[0]({ target: t2.link, relatedTarget: null });
+  assert.strictEqual(t2.tile.children.length, 2, 'tile 2 should have buttons after focusin');
+  assert.strictEqual(t2.tile.getAttribute('data-ytx-gem'), '22222222222');
+
+  // Recycled tile with new video id replaces stale buttons on next hover
+  t2.tile.setHref('/watch?v=33333333333');
+  docListeners.pointerover[0]({ target: t2.link, relatedTarget: null });
+  assert.strictEqual(t2.tile.children.length, 2);
+  assert.strictEqual(t2.tile.getAttribute('data-ytx-gem'), '33333333333');
+
+  mod.stop();
+  assert.strictEqual(docListeners.pointerover.length, 0, 'pointerover listener removed on stop');
+  assert.strictEqual(docListeners.focusin.length, 0, 'focusin listener removed on stop');
+});
+
+test('B5: core.js YTX.bridge uses a random per-session nonce and rejects forged ids', async () => {
+  const vm = require('vm');
+  function bootBridge() {
+    const listeners = [];
+    const posted = [];
+    let vmWin = null;
+    const ctx = {
+      console, setTimeout, clearTimeout,
+      crypto: require('crypto').webcrypto,
+      location: { pathname: '/' },
+      addEventListener(n, fn) { if (n === 'message') listeners.push(fn); },
+      removeEventListener() {},
+      postMessage(data) {
+        posted.push(data);
+        listeners.forEach((fn) => fn({ source: vmWin, data }));
+      },
+      MutationObserver: class { observe() {} disconnect() {} },
+      document: { body: null, documentElement: { classList: { toggle() {} } }, addEventListener() {}, getElementById: () => ({ getVideoData: () => ({ video_id: 'V1', title: 'T', author: 'A' }), getVolume: () => 50, isMuted: () => false }) },
+      chrome: { storage: { local: { get: async () => ({}), set: async () => {} }, onChanged: { addListener() {} } } },
+    };
+    vm.createContext(ctx);
+    vmWin = vm.runInContext('this.window = this; this', ctx);
+    for (const f of ['shared/schema.js', 'content/core.js', 'content/main-world.js']) {
+      vm.runInContext(fs.readFileSync(path.join(EXT, f), 'utf8'), ctx, { filename: f });
+    }
+    return { ctx, posted, listeners, vmWin };
+  }
+  const a = bootBridge();
+  const b = bootBridge();
+  // Forged reply with predictable id 'c1' or wrong nonce is ignored before real reply arrives
+  a.listeners.forEach((fn) => fn({ source: a.vmWin, data: { ytxr: 1, id: 'c1', result: { id: 'FORGED' } } }));
+  const resA = await a.ctx.YTX.bridge('getInfo');
+  const resB = await b.ctx.YTX.bridge('getInfo');
+  assert.strictEqual(resA.id, 'V1');
+  assert.strictEqual(resB.id, 'V1');
+  const reqA = a.posted.find((m) => m.ytx === 1);
+  const reqB = b.posted.find((m) => m.ytx === 1);
+  assert(/^[0-9a-f]{24}:1$/.test(reqA.id), 'expected random hex nonce in bridge id, got ' + reqA.id);
+  assert.notStrictEqual(reqA.id, reqB.id, 'session nonces must differ');
 });
 
 (async () => {

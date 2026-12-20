@@ -77,14 +77,24 @@
     return true;
   }
 
+  const MIN_W = 200, MIN_H = 112, MIN_DURATION = 10;
+  function isDecorative(v) {
+    if (v.muted && v.loop && v.autoplay) return true;
+    if (v.closest && v.closest('ytd-video-preview')) return true;
+    const w = v.clientWidth, h = v.clientHeight;
+    if ((w > 0 || h > 0) && (w < MIN_W || h < MIN_H)) return true;
+    if (Number.isFinite(v.duration) && v.duration > 0 && v.duration < MIN_DURATION) return true;
+    return false;
+  }
+
   // New video: apply the remembered speed (again shortly after if the site resets it)
   function autoApply(v) {
-    if (!active() || !s.sp_remember || !(v instanceof HTMLVideoElement)) return;
+    if (!active() || !s.sp_remember || !(v instanceof HTMLVideoElement) || isDecorative(v)) return;
     const key = (v.currentSrc || v.src || '') + '|' + location.href;
     if (seen.get(v) === key) return;
     seen.set(v, key);
     const myGen = gen;
-    const go = () => { if (gen === myGen && active() && Math.abs(v.playbackRate - rate) > 0.001) setRate(v, rate); };
+    const go = () => { if (gen === myGen && active() && !isDecorative(v) && Math.abs(v.playbackRate - rate) > 0.001) setRate(v, rate); };
     setRate(v, rate);
     [300, 1200].forEach((ms) => setTimeout(go, ms));
   }
@@ -136,7 +146,7 @@
     else stop();
   }
 
-  chrome.storage.onChanged.addListener((ch, area) => {
+  function onStorageChange(ch, area) {
     if (area !== 'local') return;
     if (ch[YTX.STORE_KEY]) {
       s = Object.assign({}, DEFS, ch[YTX.STORE_KEY].newValue || {});
@@ -147,9 +157,16 @@
       if (s.sp_perSite && typeof sites[location.hostname] === 'number') rate = clamp(sites[location.hostname]);
     }
     if (ch[KEY] && typeof ch[KEY].newValue === 'number' && !s.sp_perSite) rate = clamp(ch[KEY].newValue); // changed in another tab: for upcoming videos
-  });
+  }
 
-  (async function boot() {
+  const WAKE_EVENTS = ['loadedmetadata', 'play'];
+  let activated = false;
+
+  async function activate(firstVideo) {
+    if (activated) return;
+    activated = true;
+    WAKE_EVENTS.forEach((n) => document.removeEventListener(n, onWake, true));
+    chrome.storage.onChanged.addListener(onStorageChange);
     try {
       const [a, b] = await Promise.all([loadSettings(), chrome.storage.local.get([KEY, SITES_KEY])]);
       s = a;
@@ -158,5 +175,14 @@
       if (s.sp_perSite) rate = typeof sites[location.hostname] === 'number' ? clamp(sites[location.hostname]) : 1;
     } catch (e) { return; }
     sync();
-  })();
+    if (firstVideo && active()) autoApply(firstVideo);
+  }
+
+  function onWake(e) {
+    if (e.target instanceof HTMLVideoElement) activate(e.target);
+  }
+
+  const firstVid = document.querySelector ? document.querySelector('video') : null;
+  if (firstVid) activate(firstVid);
+  else WAKE_EVENTS.forEach((n) => document.addEventListener(n, onWake, true));
 })();

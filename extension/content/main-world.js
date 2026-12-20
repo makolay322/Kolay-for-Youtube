@@ -126,7 +126,7 @@
 
   window.addEventListener('message', (e) => {
     const m = e.data;
-    if (e.source !== window || !m || m.ytx !== 1 || typeof m.cmd !== 'string') return;
+    if (e.source !== window || !m || m.ytx !== 1 || typeof m.cmd !== 'string' || typeof m.id !== 'string' || !m.id) return;
     let result = null, error = null;
     try {
       const p = player();

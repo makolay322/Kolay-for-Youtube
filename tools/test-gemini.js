@@ -121,8 +121,7 @@ function makeButton(opts = {}) {
 function makeEditor(withArea) {
   const ed = makeEl('div', { contenteditable: 'true' });
   if (withArea) {
-    const parent = { querySelectorAll: () => areaButtons };
-    const area = { parentElement: parent };
+    const area = { querySelectorAll: () => areaButtons };
     ed.closest = () => area;
   }
   return ed;
@@ -232,20 +231,44 @@ test('attach fallback (long transcript): truncates to BOX_LIMIT, shows banner, d
   assert(G.getBanner() && /only the first \d+%/.test(G.getBanner().textContent), G.getBanner() && G.getBanner().textContent);
 });
 
-test('sendButton() fallback rejects mic, upload and tools buttons', () => {
+test('sendButton() fallback rejects mic, upload, tools and unknown buttons; accepts send-labelled or send-icon only', () => {
   editorEl = makeEditor(true);
   sendButtons = [];
   areaButtons = [
     makeButton({ attrs: { 'aria-label': 'Upload file' }, icon: 'add' }),
     makeButton({ attrs: { 'aria-label': 'Tools' }, icon: 'tune' }),
     makeButton({ attrs: { 'aria-label': 'Use microphone' }, icon: 'mic' }),
-    makeButton({ attrs: { 'aria-label': 'Mikrofon' } }),
+    makeButton({ attrs: { 'aria-label': 'Deep Research' } }),
+    makeButton({}),
   ];
-  assert.strictEqual(G.sendButton(), null, 'should never pick mic/upload/tools buttons');
+  assert.strictEqual(G.sendButton(), null, 'should never pick mic/upload/tools/unknown buttons');
+
+  const iconSendBtn = makeButton({ icon: 'send' });
+  areaButtons.push(iconSendBtn);
+  assert.strictEqual(G.sendButton(), iconSendBtn, 'should pick send-icon button in same input-area');
 
   const submitBtn = makeButton({ attrs: { 'aria-label': 'Submit prompt' } });
   areaButtons.push(submitBtn);
-  assert.strictEqual(G.sendButton(), submitBtn, 'should still pick a genuine fallback submit button');
+  assert.strictEqual(G.sendButton(), submitBtn, 'should pick send/submit-labelled button in same input-area');
+});
+
+test('deliver() autoSend does not click non-send buttons and falls back to noSend banner', async () => {
+  const key = 'ytxGemini:tok_nosend';
+  editorEl = makeEditor(true);
+  sendButtons = [];
+  const micBtn = makeButton({ attrs: { 'aria-label': 'Use microphone' }, icon: 'mic' });
+  const toolsBtn = makeButton({ attrs: { 'aria-label': 'Tools' }, icon: 'tune' });
+  const researchBtn = makeButton({ attrs: { 'aria-label': 'Deep Research' } });
+  areaButtons = [micBtn, toolsBtn, researchBtn];
+  const rec = { state: 'ready', kind: 'single', prompt: 'Summarize this video.', autoSend: true };
+  store[key] = rec;
+  await G.deliver(rec, key);
+  assert.strictEqual(micBtn.clicked, 0, 'mic button must not be clicked');
+  assert.strictEqual(toolsBtn.clicked, 0, 'tools button must not be clicked');
+  assert.strictEqual(researchBtn.clicked, 0, 'unknown button must not be clicked');
+  assert.strictEqual(store.ytxGeminiHealth.send, false);
+  assert.strictEqual(store.ytxGeminiLast.stage, 'send_not_found');
+  assert(G.getBanner() && /send button was not found/.test(G.getBanner().textContent), G.getBanner() && G.getBanner().textContent);
 });
 
 test('STUCK_MS timeout shows stuck banner, records youtube_stuck and drops record', async () => {
