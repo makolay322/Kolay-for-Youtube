@@ -1,8 +1,3 @@
-<p align="center">
-  <a href="https://chromewebstore.google.com/detail/kolay-for-youtube/jlbgeidkdbpnbpimklbcgdblidlbgiff"><img src="https://img.shields.io/badge/%E2%AC%87_Chrome_%C2%B7_Edge_%C2%B7_Brave-2ea44f?style=for-the-badge" alt="⬇ Chrome · Edge · Brave"></a>
-  <a href="https://addons.mozilla.org/en-US/firefox/addon/kolay-for-youtube/"><img src="https://img.shields.io/badge/%E2%AC%87_Firefox-e66000?style=for-the-badge" alt="⬇ Firefox"></a>
-</p>
-
 <p align="center"><img src="assets/icon256.png" width="96" height="96" alt="Kolay for YouTube"></p>
 
 # Kolay for YouTube
@@ -19,7 +14,10 @@ A calmer, faster YouTube for Chrome and Firefox, with speed hotkeys for every vi
 
 ## Download
 
-[Chrome Web Store](https://chromewebstore.google.com/detail/kolay-for-youtube/jlbgeidkdbpnbpimklbcgdblidlbgiff) · [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/kolay-for-youtube/)
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/kolay-for-youtube/jlbgeidkdbpnbpimklbcgdblidlbgiff"><img src="https://img.shields.io/badge/%E2%AC%87_Chrome_%C2%B7_Edge_%C2%B7_Brave-2ea44f?style=for-the-badge" alt="⬇ Chrome · Edge · Brave"></a>
+  <a href="https://addons.mozilla.org/en-US/firefox/addon/kolay-for-youtube/"><img src="https://img.shields.io/badge/%E2%AC%87_Firefox-e66000?style=for-the-badge" alt="⬇ Firefox"></a>
+</p>
 
 ---
 
