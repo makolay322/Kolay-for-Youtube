@@ -10,7 +10,7 @@ header { position: sticky; top: 0; z-index: var(--z-sticky); display: flex; gap:
 h1 { font-size: var(--text-lg); font-weight: var(--fw-head); margin: 0 auto 0 0; }
 h1.brand { display: flex; align-items: center; gap: var(--space-2); }
 h1.brand img { border-radius: var(--radius-sm); flex: none; }
-#search { width: 260px; max-width: 100%; padding-right: 32px; }
+#search { width: 300px; max-width: 100%; padding-right: 32px; }
 .hdr-actions { display: flex; gap: var(--space-2); }
 .layout { display: flex; gap: var(--space-5); max-width: 1100px; margin: 0 auto; padding: var(--space-5); align-items: flex-start; }
 nav { position: sticky; top: calc(var(--hdr, 60px) + var(--space-5)); width: 200px; flex: none; display: flex; flex-direction: column; gap: var(--space-1); }
@@ -65,7 +65,7 @@ input[type=range] { width: 100%; accent-color: var(--color-accent); min-height: 
 .search-hint { position: absolute; right: var(--space-2); top: 50%; transform: translateY(-50%); pointer-events: none; }
 #search:focus + .search-hint, #search:not(:placeholder-shown) + .search-hint { display: none; }
 .lang { display: flex; align-items: center; gap: var(--space-2); color: var(--color-ink-2); }
-.lang select { width: auto; max-width: 170px; }
+header select.ui-input { width: auto; max-width: 170px; } /* one header row, not the full-width form select */
 
 .foot { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); justify-content: center; color: var(--color-ink-3); font-size: var(--text-sm); padding: var(--space-2) 0 var(--space-5); }
 .foot a { color: var(--color-ink-2); }
