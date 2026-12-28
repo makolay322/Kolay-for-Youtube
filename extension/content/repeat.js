@@ -93,7 +93,8 @@
     const seen = sessionSeen.has(id), rec = counts[id];
     const hide = !seen && !!rec && rec.c >= YTX.s.r_max;
     tile.toggleAttribute(ATTR, hide);
-    if (hide) { pending.set(id, pending.get(id) || 0); scheduleSave(); } // keep the record alive
+    // Keep the record alive. Only once it is 10% into the retention period: every write triggers another scan.
+    if (hide && Date.now() - rec.t > YTX.s.r_ageDays * 8640000) { pending.set(id, pending.get(id) || 0); scheduleSave(); }
     if (hide || seen) {
       if (tile.dataset.ytxrObs) { io.unobserve(tile); delete tile.dataset.ytxrObs; }
     } else if (tile.dataset.ytxrObs !== id) {

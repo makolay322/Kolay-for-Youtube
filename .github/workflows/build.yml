@@ -29,6 +29,8 @@ jobs:
         run: node tools/test-enhancer.js
       - name: Unit test (repeat hider)
         run: node tools/test-repeat.js
+      - name: Unit test (playlist cleaner)
+        run: node tools/test-playlist.js
       - name: Unit test (speed OSD)
         run: node tools/test-speed.js
       - name: Unit test (hiding patterns)

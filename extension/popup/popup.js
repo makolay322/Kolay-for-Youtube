@@ -14,13 +14,21 @@
   await YTX.loadLang(s.ui_lang);
   YTX.applyStatic();
 
-  let patch = {}, timer = null;
+  // Written at once (the popup can close at any moment); changes made during a write go out in the next one.
+  let patch = {}, saving = false;
+  async function save() {
+    if (saving) return;
+    saving = true;
+    try {
+      while (Object.keys(patch).length) { const p = patch; patch = {}; await YTX.saveSettings(p); }
+    } finally { saving = false; }
+    update();
+  }
   const ctx = {
     get: (k) => s[k],
     set(k, v) {
       s[k] = v; patch[k] = v;
-      clearTimeout(timer);
-      timer = setTimeout(async () => { const p = patch; patch = {}; await YTX.saveSettings(p); update(); }, 120);
+      save();
       update();
     },
     run() {},

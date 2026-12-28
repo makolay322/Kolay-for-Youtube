@@ -330,6 +330,28 @@ test('batch mode: clearAll cancels active batch', async () => {
   const tok = opened[0].split('=')[1];
   assert.strictEqual(store['ytxGemini:' + tok].code, 'cancelled');
 });
+test('batch mode: on timeout the transcripts already fetched are still sent', async () => {
+  const u = YT_TT('v=ready');
+  answers = { AAAAAAAAAAA: { android: { status: 'OK', tracks: [track('en', u)] } }, android: 'hang', ios: 'hang', tv: 'hang' };
+  timed[u] = XML(['ready', 'words']);
+  H.T.req = 5000; H.T.total = 150;
+  H.toggleSelect('AAAAAAAAAAA', { id: 'AAAAAAAAAAA', title: 'V1' });
+  H.toggleSelect('BBBBBBBBBBB', { id: 'BBBBBBBBBBB', title: 'V2' });
+  await H.runBatch();
+  const rec = store['ytxGemini:' + opened[0].split('=')[1]];
+  assert.strictEqual(rec.state, 'ready');
+  assert(rec.transcript.includes('ready words'), rec.transcript);
+  assert(!rec.transcript.includes('VIDEO 2'), rec.transcript);
+});
+test('batch mode: timeout with nothing fetched reports an error', async () => {
+  answers = { android: 'hang', ios: 'hang', tv: 'hang' };
+  H.T.req = 5000; H.T.total = 100;
+  H.toggleSelect('AAAAAAAAAAA', { id: 'AAAAAAAAAAA', title: 'V1' });
+  await H.runBatch();
+  const rec = store['ytxGemini:' + opened[0].split('=')[1]];
+  assert.strictEqual(rec.state, 'error');
+  assert.strictEqual(rec.code, 'timeout');
+});
 test('batch mode: concurrency is capped at 3 and combined transcript is capped at maxChars', async () => {
   delayMs = 25;
   H.T.maxChars = 220;

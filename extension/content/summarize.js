@@ -683,7 +683,8 @@
       openGemini(token); opened = true;
       await put(token, { state: 'loading' });
       const results = await mapLimit(items, T.batchConcurrency, ctrl.signal, (it) => settle(fetchTranscript(it.id, false, ctrl.signal)));
-      if (ctrl.signal.aborted) throw abortErr(ctrl.signal);
+      // On timeout, go on with the transcripts that are ready; a user cancel still stops.
+      if (ctrl.signal.aborted && ctrl.signal.reason !== 'timeout') throw abortErr(ctrl.signal);
       const good = items.map((it, i) => Object.assign({}, it, { tr: results[i] && results[i].ok })).filter((it) => it.tr);
       const skipped = items.length - good.length;
       if (!good.length) {

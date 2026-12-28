@@ -98,6 +98,34 @@ test('flush() prunes expired entries and enforces r_maxEntries', async () => {
   assert.strictEqual(store.repeatCounts.newest.c, 1);
 });
 
+test('scans do not rewrite a fresh record; an aged one is refreshed once; hiding still works', async () => {
+  getDelayMs = 0;
+  const tile = () => {
+    const attrs = new Set();
+    return { dataset: {}, attrs, matches: () => false, closest: () => null, removeAttribute: (a) => attrs.delete(a), toggleAttribute: (a, on) => (on ? attrs.add(a) : attrs.delete(a)) };
+  };
+  const fresh = tile(), aged = tile();
+  YTX.tiles = () => [{ tile: fresh, videoHref: '/watch?v=freshVid' }, { tile: aged, videoHref: '/watch?v=agedVid1' }];
+  const now = Date.now();
+  store.repeatCounts = { freshVid: { c: 3, t: now - 86400000 }, agedVid1: { c: 3, t: now - 4 * 86400000 } };
+  let scan, changed;
+  YTX.onMutate = (fn) => { scan = fn; };
+  chrome.storage.onChanged.addListener = (fn) => { changed = fn; };
+  await mod.start();
+  assert(fresh.attrs.has('data-ytx-repeat') && aged.attrs.has('data-ytx-repeat'), 'both tiles should be hidden');
+  assert.deepStrictEqual([...R.pending.keys()], ['agedVid1']);
+  await R.flush();
+  assert.strictEqual(setCalls, 1);
+  assert(store.repeatCounts.agedVid1.t >= now);
+  assert.strictEqual(store.repeatCounts.agedVid1.c, 3);
+  for (let i = 0; i < 3; i++) { changed({ repeatCounts: { newValue: store.repeatCounts } }, 'local'); scan(); }
+  assert.strictEqual(R.pending.size, 0, 'no further writes queued');
+  await R.flush();
+  assert.strictEqual(setCalls, 1);
+  assert(fresh.attrs.has('data-ytx-repeat') && aged.attrs.has('data-ytx-repeat'));
+  mod.stop();
+});
+
 (async () => {
   let passed = 0;
   for (const [name, fn] of tests) {
